@@ -109,9 +109,9 @@ const PING_MS = 45_000;
 /** The trading gate as admins see it: open. */
 const NO_GATE: TradingRules = { level: 0, days: 0 };
 
-/** Routes anyone may call, signed in or not: the load balancer's health check, the game's content, and Stripe's webhook, which carries its own signature. */
 /** Where to write when an opt-out link fails: the privacy page's address. */
-const OPT_OUT_CONTACT = "macaw2000@gmail.com";
+const OPT_OUT_CONTACT = "privacy@thelongboil.com";
+/** Routes anyone may call, signed in or not: the load balancer's health check, the game's content, and Stripe's webhook, which carries its own signature. */
 const OPEN_ROUTES = new Set(["/health", "/content", "/stripe/webhook", "/reminders/off"]);
 
 export interface DevClock {
