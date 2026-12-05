@@ -9,6 +9,8 @@ import { AccessibilityInfo, Animated, Easing, Image, Linking, Platform, Pressabl
 import { api } from "./api";
 import { art } from "./art";
 import { cognitoEnabled, providers, signOut, startSignIn, type Provider } from "./auth";
+import { siteOrigin, storage } from "./platform";
+import { EnterLinkCode } from "./SignIns";
 import { UiIcon } from "./Sprite";
 import { TapInput } from "./TapInput";
 import { forgetGuide } from "./Workshop";
@@ -253,6 +255,7 @@ export function SignIn({ signedIn, onEnter }: { signedIn: boolean; onEnter: (log
       )}
       {busy && !error && <Text style={[ui.muted, { textAlign: "center" }]}>{busy}</Text>}
       {error && <Text style={[ui.text, { color: colors.scald }]}>{error}</Text>}
+      {cognitoEnabled && <EnterLinkCode quiet />}
       {cognitoEnabled && (
         <Pressable onPress={signOut} accessibilityRole="button">
           <Text style={ui.muted}>Sign out</Text>
@@ -315,7 +318,7 @@ const MUSIC_KEY = "long-boil.music";
  * for the first press or key if it must. Nothing is fetched while it is off.
  */
 function useThemeSong() {
-  const [on, setOn] = useState(() => globalThis.localStorage?.getItem(MUSIC_KEY) !== "off");
+  const [on, setOn] = useState(() => storage.get(MUSIC_KEY) !== "off");
   const song = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
     if (Platform.OS !== "web" || !on) return;
@@ -336,7 +339,7 @@ function useThemeSong() {
     };
   }, [on]);
   const toggle = () => {
-    globalThis.localStorage?.setItem(MUSIC_KEY, on ? "off" : "on");
+    storage.set(MUSIC_KEY, on ? "off" : "on");
     setOn(!on);
   };
   return { on, toggle };
@@ -865,7 +868,7 @@ function ShowcaseMedia({ tile, aspect, still }: { tile: (typeof SHOWCASE)[number
 
 /** The privacy and terms pages are static files beside the bundle (public/). */
 function LegalLink({ path, label, color }: { path: string; label: string; color?: string }) {
-  const open = () => Linking.openURL(globalThis.location ? `${globalThis.location.origin}${path}` : `https://thelongboil.com${path}`);
+  const open = () => Linking.openURL(`${siteOrigin()}${path}`);
   return (
     <Text onPress={open} accessibilityRole="link" style={[ui.muted, { fontSize: 13, textDecorationLine: "underline" }, color ? { color } : null]}>
       {label}

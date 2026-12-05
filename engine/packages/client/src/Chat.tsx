@@ -19,6 +19,7 @@ import { PanResponder, Pressable, ScrollView, Text, TextInput, useWindowDimensio
 import { api, type ChatChannel, type ChatMessage, type Content, type GuildActivityEntry, type Tinker, type WhisperConversation } from "./api";
 import { ActivityLine } from "./Guild";
 import { finishLink, openLink, pieces, suggest } from "./itemLinks";
+import { storage } from "./platform";
 import { ItemIcon } from "./Sprite";
 import { colors, ui } from "./theme";
 
@@ -685,7 +686,7 @@ const DOCK_MIN = 140;
 
 function loadDock(): { height: number; folded: boolean } {
   try {
-    const saved = globalThis.localStorage?.getItem(DOCK_KEY);
+    const saved = storage.get(DOCK_KEY);
     if (saved) return JSON.parse(saved) as { height: number; folded: boolean };
   } catch {
     // Fall through to the default.
@@ -703,11 +704,7 @@ export function ChatDock(props: ChatProps) {
   const from = useRef(height);
 
   useEffect(() => {
-    try {
-      globalThis.localStorage?.setItem(DOCK_KEY, JSON.stringify(dock));
-    } catch {
-      // Without storage the dock opens at its default next time.
-    }
+    storage.set(DOCK_KEY, JSON.stringify(dock));
   }, [dock]);
 
   const handle = useMemo(

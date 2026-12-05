@@ -11,6 +11,7 @@ import { withTransaction, type Db, type Tx } from "./db.js";
 import { appendEvents, type LogEntry } from "./events.js";
 import { NotFound, settle, type TradeNote } from "./settle.js";
 import { deliverCrates } from "./shop.js";
+import { signInOf } from "./sign_ins.js";
 
 export { NotFound };
 
@@ -542,6 +543,13 @@ export async function createTinker(db: Db, content: GameContent, login: string, 
         [login, new Date(now)],
       )
     ).rows[0];
+    // Under the dev login nothing else records how the account is reached; under real sign-in the row is already there.
+    const signIn = signInOf(login);
+    await tx.query(
+      `INSERT INTO sign_ins (provider, subject, account_id, linked_at) SELECT $1, $2, $3, $4
+       WHERE NOT EXISTS (SELECT 1 FROM sign_ins WHERE account_id = $3) ON CONFLICT DO NOTHING`,
+      [signIn.provider, signIn.subject, account.id, new Date(now)],
+    );
     const version = content.rules.version;
     const story = rules.newStory(now);
     const tinkerId = Number(

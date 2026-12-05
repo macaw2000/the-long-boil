@@ -117,7 +117,7 @@ export interface Content {
   shop: { crate: { item: string } } | null;
   /** How a Tinker can look (content/looks/looks.json), or null where there are no looks. */
   looks: Looks | null;
-  /** Whether crates are sold for money here (Stripe Checkout), and in test mode; null when they are not. */
+  /** Whether crates are sold for money here, and in test mode; null when they are not. */
   payments: { testMode: boolean } | null;
   /** The food a fight eats, and how many a boss attempt may. */
   ration: { item: string; bossCap: number };
@@ -356,8 +356,26 @@ export interface ShopView {
     boilerUpgrade: { cogs: number; hours: number; maxHours: number };
     nightLamp: { cogs: number; nerveCap: number };
     boost: { cogs: number; percent: number; hours: number };
+    /** What is sold for money, by name; every store sells these and nothing else (work order 050). */
+    products: { id: string; crates: number; cents: number }[];
   };
+  /** Buying is paused on this account while a refund is looked at. */
+  buyingHeld: boolean;
 }
+
+/** One way an account is reached (packages/server/src/sign_ins.ts). */
+export interface SignInView {
+  provider: string;
+  /** What to call it: Google, Discord, Steam. */
+  label: string;
+  linkedAt: string;
+}
+
+/** What entering a link code did (packages/server/src/links.ts). */
+export type LinkOutcome =
+  | { linked: true; login: string; signIns: SignInView[]; moved: { id: number; name: string }[] }
+  | { linked: false; chooseTrader: { id: number; name: string }[] }
+  | { linked: false; confirm: { joining: { id: number; name: string }[]; moving: { id: number; name: string }[] } };
 
 export type ShopOutcome = Outcome & { shop: ShopView };
 
@@ -579,6 +597,12 @@ export interface AdminPlayer {
   lastSeenAt: string | null;
   ban: AdminBan | null;
   spentCents: number;
+  /** How the account is reached: one sign-in, or several joined by a link code. */
+  signIns: { provider: string; subject: string; label: string | null; linkedAt: string }[];
+  /** Payments taken back on any store, how many no admin has looked at, and whether buying is paused for it. */
+  refunds: number;
+  refundsUnseen: number;
+  buyingHeld: boolean;
   tinkers: { id: number; name: string; totalLevel: number; act1: number; stage: string; visits: number; crowns: number; cogs: number }[];
 }
 
@@ -590,14 +614,19 @@ export interface AdminPurchase {
   crates: number;
   cents: number;
   reference: string | null;
+  /** stripe, steam, apple or google. */
+  store: string;
   at: string;
   refunded: boolean;
+  reversal: { why: string | null; tookCrates: number; tookCogs: number; shortCogs: number; reviewed: boolean } | null;
 }
 
 export interface AdminPlayerDetail extends AdminPlayer {
   events: { tinker: string; type: string; at: string }[];
   purchases: AdminPurchase[];
   chat: { id: number; tinker: string; channel: string; text: string; at: string; removed: boolean }[];
+  /** Accounts folded into this one by a link code, newest first. */
+  links: { at: string; closedAccount: number; closedLogin: string; tinkers: number[] }[];
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -621,6 +650,12 @@ export const api = {
   me: () => request<{ login: string | null; admin: boolean; ban: AdminBan | null; reminders: boolean | null; reminderNotice: boolean }>("GET", "/me"),
   reminderNoticeSeen: () => request<{ reminderNotice: boolean }>("POST", "/me/reminders/notice"),
   setReminders: (on: boolean) => request<{ reminders: boolean }>("PUT", "/me/reminders", { on }),
+  account: {
+    signIns: () => request<{ signIns: SignInView[]; tinkerCap: number }>("GET", "/account/sign-ins"),
+    linkCode: () => request<{ code: string; expiresAt: string }>("POST", "/account/link-code"),
+    link: (code: string, options: { tradingTinkerId?: number; confirmed?: boolean } = {}) =>
+      request<LinkOutcome>("POST", "/account/link", { code, ...options }),
+  },
   admin: {
     overview: () => request<AdminOverview>("GET", "/admin/overview"),
     players: (q = "") => request<{ players: AdminPlayer[] }>("GET", `/admin/players?q=${encodeURIComponent(q)}`),
@@ -630,6 +665,7 @@ export const api = {
       request<{ ban: AdminBan }>("PUT", `/admin/players/${account}/ban`, { kind, reason }),
     unban: (account: number) => request<{ ban: null }>("DELETE", `/admin/players/${account}/ban`),
     removeMessage: (message: number) => request<{ channel: string }>("DELETE", `/admin/chat/${message}`),
+    refundsReviewed: (account: number) => request<{ reviewed: number }>("POST", `/admin/players/${account}/refunds/reviewed`),
   },
   pages: (id: number) => request<{ pages: LedgerPage[] }>("GET", `/tinkers/${id}/pages`),
   commonplace: (id: number) => request<CommonplaceBook>("GET", `/tinkers/${id}/commonplace`),
@@ -658,7 +694,7 @@ export const api = {
   shop: (id: number) => request<ShopOutcome>("GET", `/tinkers/${id}/shop`),
   openCrates: (id: number, qty: number) => request<ShopOutcome>("POST", `/tinkers/${id}/shop/open`, { qty }),
   buy: (id: number, purchase: Purchase) => request<ShopOutcome>("POST", `/tinkers/${id}/shop/buy`, { purchase }),
-  checkout: (id: number, crates: number) => request<{ url: string }>("POST", `/tinkers/${id}/shop/checkout`, { crates }),
+  checkout: (id: number, product: string) => request<{ url: string }>("POST", `/tinkers/${id}/shop/checkout`, { product }),
   devCrates: (id: number, qty: number, locked = false) => request<ShopOutcome>("POST", `/dev/tinkers/${id}/crates`, { qty, locked }),
   fights: (id: number) => request<{ fights: FightOutlook[] }>("GET", `/tinkers/${id}/fights`),
   loadout: (id: number) => request<{ weapons: LoadoutWeapon[] }>("GET", `/tinkers/${id}/loadout`),

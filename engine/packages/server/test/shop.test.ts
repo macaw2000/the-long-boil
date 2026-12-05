@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApi, devClock } from "../src/api.js";
 import { loadContent } from "../src/content-loader.js";
 import { connect, migrate } from "../src/db.js";
-import { grantCrates } from "../src/shop.js";
+import { grantPaid } from "../src/shop.js";
 
 const db = connect(process.env.PGDATABASE_TEST ?? "long_boil_test");
 // The shipped content holds a bought crate for 0 hours (Jeremy, 2 November 2026); the hold is still
@@ -70,7 +70,7 @@ describe("the Cog Shop", () => {
 
   it("delivers a bought crate at once with the shipped content", async () => {
     const { tinker } = (await call("POST", "/tinkers", { login: "unheld", name: "Unheld" })).body;
-    const outcome = await grantCrates(db, shipped, tinker.id, 2, clock, { source: "stripe", reference: "evt_test_unheld" });
+    const outcome = await grantPaid(db, shipped, { store: "stripe", reference: "evt_test_unheld", tinkerId: tinker.id, crates: 2 }, clock);
     expect(outcome.shop.crates).toBe(2);
     expect(outcome.shop.arriving).toEqual([]);
   });
@@ -89,8 +89,8 @@ describe("the Cog Shop", () => {
 
   it("delivers a payment's crates once, however often it is reported", async () => {
     const id = await tinker("shop-paid@example.com");
-    await grantCrates(db, content, id, 1, clock, { source: "stripe", reference: "evt_test_1" });
-    const again = await grantCrates(db, content, id, 1, clock, { source: "stripe", reference: "evt_test_1" });
+    await grantPaid(db, content, { store: "stripe", reference: "evt_test_1", tinkerId: id, crates: 1 }, clock);
+    const again = await grantPaid(db, content, { store: "stripe", reference: "evt_test_1", tinkerId: id, crates: 1 }, clock);
     expect(again.shop.arriving).toHaveLength(1);
   });
 

@@ -9,7 +9,7 @@ import { buildApi } from "../src/api.js";
 import { Unauthorized, whoIs, type Auth } from "../src/auth.js";
 import { loadContent } from "../src/content-loader.js";
 import { connect, migrate } from "../src/db.js";
-import { grantCrates } from "../src/shop.js";
+import { grantPaid } from "../src/shop.js";
 
 const db = connect(process.env.PGDATABASE_TEST ?? "long_boil_test");
 const content = loadContent();
@@ -82,7 +82,7 @@ describe("the admin console", () => {
   });
 
   it("lists players with their Tinkers and what they spent, and finds them by email or name", async () => {
-    await grantCrates(db, content, ada, 2, clock, { source: "stripe", reference: "cs_test_ada" });
+    await grantPaid(db, content, { store: "stripe", reference: "cs_test_ada", tinkerId: ada, crates: 2 }, clock);
     const { players } = (await call("GET", "/admin/players", "admin:jeremy")).body;
     const row = players.find((player: { email: string }) => player.email === "ada@example.com");
     expect(row.spentCents).toBe(2 * content.rules.shop!.crate.priceCents);

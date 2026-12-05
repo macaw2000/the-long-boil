@@ -114,10 +114,10 @@ describe("buying Cog Crates", () => {
 
   it("opens a checkout at the shop's price, returning the page to send the player to", async () => {
     const id = await tinker("pay-checkout@example.com");
-    const { status, body } = await call("POST", `/tinkers/${id}/shop/checkout`, { crates: 2 });
+    const { status, body } = await call("POST", `/tinkers/${id}/shop/checkout`, { crates: 5 });
     expect(status).toBe(200);
     expect(body.url).toBe("https://checkout.stripe.com/c/pay/cs_test_fake");
-    expect(opened.at(-1)).toEqual({ tinkerId: id, crates: 2, priceCents: 499, cogsPerCrate: 10, lockHours: 72, siteUrl: "https://thelongboil.com", customer: null });
+    expect(opened.at(-1)).toEqual({ tinkerId: id, crates: 5, priceCents: 499, cogsPerCrate: 10, lockHours: 72, siteUrl: "https://thelongboil.com", customer: null });
     expect((await call("POST", `/tinkers/${id}/shop/checkout`, { crates: 11 })).status).toBe(400);
     expect((await call("POST", `/tinkers/${id}/shop/checkout`, { crates: 1 }, without)).status).toBe(400);
   });
@@ -178,13 +178,14 @@ describe("buying Cog Crates", () => {
     expect((await call("GET", `/tinkers/${disputed}/shop`)).body.shop.arriving).toEqual([]);
   });
 
-  it("leaves crates already delivered when their payment is refunded, and acknowledges it", async () => {
+  // Until work order 050 a crate already delivered stayed delivered. Jeremy, 4 December 2026: it is taken back, unopened crates first.
+  it("takes back a crate already delivered when its payment is refunded, and acknowledges a refund it never saw", async () => {
     const id = await tinker("pay-late-refund@example.com");
     await pay(id, "late_refund");
     clock += 72 * HOUR;
     expect((await call("GET", `/tinkers/${id}`)).body.tinker.inventory).toContainEqual({ item: CRATE, qty: 1, bound: false });
     expect((await webhook(chargeEvent("charge.refunded", "pi_late_refund"))).status).toBe(200);
-    expect((await call("GET", `/tinkers/${id}`)).body.tinker.inventory).toContainEqual({ item: CRATE, qty: 1, bound: false });
+    expect((await call("GET", `/tinkers/${id}`)).body.tinker.inventory).not.toContainEqual(expect.objectContaining({ item: CRATE }));
     expect((await webhook(chargeEvent("charge.refunded", "pi_no_such_payment"))).status).toBe(200);
   });
 

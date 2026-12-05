@@ -113,6 +113,13 @@ export function loadContent(dir = DEFAULT_CONTENT_DIR): GameContent {
   const shopPath = join(dir, "tuning", "cog-shop.json");
   const shop = existsSync(shopPath) ? readCogShop(readJson(shopPath)) : null;
   if (shop && !items.has(shop.crate.item)) throw new Error(`the Cog Shop sells ${shop.crate.item}, which is not an item`);
+  if (shop && new Set(shop.products.map((product) => product.id)).size !== shop.products.length) throw new Error("two Cog Shop products share an id");
+  // One price in every store (Jeremy, 4 December 2026). A bundle priced apart from its crates would also need Stripe's checkout line changed.
+  for (const product of shop?.products ?? []) {
+    if (product.cents !== product.crates * shop!.crate.priceCents) {
+      throw new Error(`${product.id} costs ${product.cents} cents, not ${product.crates} crates at ${shop!.crate.priceCents}`);
+    }
+  }
   const looksPath = join(dir, "looks", "looks.json");
   return {
     rules: buildContent({

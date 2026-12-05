@@ -170,6 +170,16 @@ export class AppStack extends Stack {
     });
     const originHeaderValue = originSecret.secretValue.unsafeUnwrap();
 
+    // Signs the game's own session tokens (work order 050), for stores that
+    // cannot sign in through Cognito. Made here, so nobody ever types it; kept
+    // if the stack goes, because a new one signs every such player out.
+    const sessionSecret = new secretsmanager.Secret(this, "SessionSecret", {
+      secretName: `long-boil/${settings.envName}/session`,
+      description: "The key the game server signs its own session tokens with",
+      generateSecretString: { passwordLength: 64, excludePunctuation: true },
+      removalPolicy: RemovalPolicy.RETAIN,
+    });
+
     const distribution = this.distribution(settings, siteBucket, alb, props.certificate, originHeaderValue);
     const siteDomain = settings.domainName ?? distribution.distributionDomainName;
     const siteUrl = `https://${siteDomain}`;
@@ -211,6 +221,7 @@ export class AppStack extends Stack {
       secrets: {
         PGUSER: ecs.Secret.fromSecretsManager(databaseSecret, "username"),
         PGPASSWORD: ecs.Secret.fromSecretsManager(databaseSecret, "password"),
+        SESSION_SECRET: ecs.Secret.fromSecretsManager(sessionSecret),
         // Stripe's restricted key and webhook signing secret, made by hand (README). Only this task may read them.
         ...(settings.stripe ? stripeSecrets(this, settings.envName) : {}),
       },

@@ -1,8 +1,9 @@
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { Platform, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { api, setClockOffset, whenSignedOut, type Content } from "./src/api";
 import { bearerToken, cognitoEnabled, finishSignIn } from "./src/auth";
+import { storage } from "./src/platform";
 import { SignIn } from "./src/SignIn";
 import { colors, ui } from "./src/theme";
 import { Workshop } from "./src/Workshop";
@@ -11,23 +12,14 @@ import { Workshop } from "./src/Workshop";
 const STORAGE_KEY = "long-boil.tinker";
 
 function remembered(): number | null {
-  if (Platform.OS !== "web") return null;
-  try {
-    const value = Number(globalThis.localStorage?.getItem(STORAGE_KEY));
-    return Number.isInteger(value) && value > 0 ? value : null;
-  } catch {
-    return null;
-  }
+  const value = Number(storage.get(STORAGE_KEY));
+  return Number.isInteger(value) && value > 0 ? value : null;
 }
 
 function remember(tinkerId: number | null) {
-  if (Platform.OS !== "web") return;
-  try {
-    if (tinkerId === null) globalThis.localStorage?.removeItem(STORAGE_KEY);
-    else globalThis.localStorage?.setItem(STORAGE_KEY, String(tinkerId));
-  } catch {
-    // Storage is a convenience; without it the player signs in again.
-  }
+  // Storage is a convenience; without it the player picks their Tinker again.
+  if (tinkerId === null) storage.remove(STORAGE_KEY);
+  else storage.set(STORAGE_KEY, String(tinkerId));
 }
 
 export default function App() {

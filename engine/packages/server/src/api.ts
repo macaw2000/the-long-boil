@@ -12,7 +12,7 @@ import websocket from "@fastify/websocket";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import Fastify, { type FastifyInstance } from "fastify";
 import { reminderNoticeSeen, remindersOf, remindersOff, setReminders } from "./reminders.js";
-import { liftBan, overview, player, players, purchases, removeMessage, setBan, touchAccount, type Ban, type BanKind } from "./admin.js";
+import { liftBan, overview, player, players, purchases, removeMessage, reviewRefunds, setBan, touchAccount, type Ban, type BanKind } from "./admin.js";
 import { Unauthorized, tokenOf, type Auth } from "./auth.js";
 import { guildActivity, mutedAccounts, recentChat, say, setMute, whisperInbox, whisperTo } from "./chat.js";
 import type { GameContent } from "./content-loader.js";
@@ -56,7 +56,10 @@ import { leaderboard } from "./leaderboards.js";
 import { readLedgerPages } from "./pages.js";
 import { readCommonplace } from "./commonplace.js";
 import { BadSignature, MAX_CRATES, type Payments } from "./payments.js";
-import { buyUpgrade, grantCrates, openCrates, readShop, rememberStripeCustomer, revokeCrates, stripeCustomerOf } from "./shop.js";
+import { accountView, link, makeLinkCode } from "./links.js";
+import { accountFor, loginOf, signInOf } from "./sign_ins.js";
+import { eitherAuth, type Sessions } from "./sessions.js";
+import { buyUpgrade, buyingHeld, grantCrates, grantPaid, openCrates, readShop, rememberStripeCustomer, reverse, stripeCustomerOf } from "./shop.js";
 import { devSetStory, discardLetter, payDebt, playStory, readStory } from "./story.js";
 import { BadRequest, NotFound, checkIn, claimFirst, createTinker, equip, resetTinker, wear, fightOutlooks, listTinkers, loadout, look, readGuide, saveGuide, setQueue, type GuideProgress } from "./tinkers.js";
 
@@ -82,6 +85,8 @@ export interface ApiOptions {
   adminEmails?: string[];
   /** Real sign-in; without it, the dev login trusts the login and Tinker id it is given. */
   auth?: Auth;
+  /** The game's own session tokens (work order 050), accepted beside `auth`'s; nothing issues one until a store signs players in. */
+  sessions?: Sessions;
   /** A path the API also answers under, such as /api behind CloudFront, which sends /api/* to the server unchanged. */
   prefix?: string;
   /** Stripe Checkout for Cog Crates; without it, crates are not sold for money. */
@@ -94,6 +99,8 @@ declare module "fastify" {
   interface FastifyRequest {
     /** The signed-in account's login, when there is an Auth. */
     login: string | null;
+    /** The signed-in account's id, when there is an Auth. */
+    accountId: number | null;
     /** An admin's request, or any request under the dev login, which has no one to tell apart. */
     admin: boolean;
     /** The signed-in account's ban, if it has one (milestone 14). */
@@ -111,8 +118,8 @@ const NO_GATE: TradingRules = { level: 0, days: 0 };
 
 /** Where to write when an opt-out link fails: the privacy page's address. */
 const OPT_OUT_CONTACT = "privacy@thelongboil.com";
-/** Routes anyone may call, signed in or not: the load balancer's health check, the game's content, and Stripe's webhook, which carries its own signature. */
-const OPEN_ROUTES = new Set(["/health", "/content", "/stripe/webhook", "/reminders/off"]);
+/** Routes anyone may call, signed in or not: the load balancer's health check, the game's content, Stripe's webhook, which carries its own signature, and refreshing the game's own session, whose refresh token is the proof. */
+const OPEN_ROUTES = new Set(["/health", "/content", "/stripe/webhook", "/reminders/off", "/session/refresh"]);
 
 export interface DevClock {
   /** How far the server's clock runs ahead of the wall clock, in ms. */
@@ -187,7 +194,8 @@ export function buildApi({
   trading = GDD_TRADING,
   devClock: clock,
   broadcast = localBroadcast(),
-  auth,
+  auth: mainAuth,
+  sessions,
   prefix,
   payments,
   siteUrl = "http://localhost:8081",
@@ -201,7 +209,10 @@ export function buildApi({
   if (corsOrigins.length) app.register(cors, { origin: corsOrigins, methods: ["GET", "HEAD", "POST", "PUT", "DELETE"] });
   app.register(websocket, { options: { maxPayload: 4096 } });
 
+  // The game's own tokens are accepted only beside real sign-in: under the dev login there is nothing to sign in to.
+  const auth = mainAuth && sessions ? eitherAuth(sessions, mainAuth) : mainAuth;
   app.decorateRequest("login", null);
+  app.decorateRequest("accountId", null);
   app.decorateRequest("admin", !auth);
   app.decorateRequest("ban", null);
   app.decorateRequest("failure", null);
@@ -214,10 +225,16 @@ export function buildApi({
       const token = tokenOf(request.headers, request.query);
       if (!token) throw new Unauthorized("sign in first");
       const identity = await auth.verify(token);
-      request.login = identity.login;
+      // The token names a sign-in; the sign-in opens an account, which a link code may have joined to another (work order 050).
+      const signIn = identity.signIn ?? signInOf(identity.login);
+      const account = await accountFor(db, signIn, identity.provider ?? null, now());
+      request.login = account.login;
+      request.accountId = account.id;
       request.admin = identity.admin;
-      // Who the account is and when it was last here, for the admin console; and its ban, if any.
-      request.ban = await touchAccount(db, identity.login, { email: identity.email ?? null, provider: identity.provider ?? null }, now());
+      // Who the account is and when it was last here, for the admin console; and its ban, if any. The email
+      // the account is written to stays that of its first sign-in, unless it has none.
+      const own = loginOf(signIn) === account.login;
+      request.ban = await touchAccount(db, account.login, { email: identity.email ?? null, provider: identity.provider ?? null }, now(), Date.now(), own);
       if (request.ban?.kind === "full" && !identity.admin && request.routeOptions.url !== "/me") {
         throw new Refused(`this account is suspended${request.ban.reason ? `: ${request.ban.reason}` : ""}`);
       }
@@ -275,6 +292,43 @@ export function buildApi({
 
   // Answers without touching the database, so a slow query never fails the load balancer's checks.
   app.get("/health", async () => ({ ok: true }));
+
+  // A new pair of the game's own tokens for a good refresh token (work order 050). Open, since the refresh token is the proof.
+  app.post<{ Body: { refresh: string } }>(
+    "/session/refresh",
+    { schema: { body: { type: "object", required: ["refresh"], properties: { refresh: { type: "string", minLength: 1, maxLength: 2048 } } } } },
+    async (request) => {
+      if (!mainAuth || !sessions) throw new Unauthorized("sign in again");
+      return sessions.refresh(request.body.refresh);
+    },
+  );
+
+  // Sign-ins and linking (work order 050). An account is reached by one sign-in or several; a code made on one
+  // account and entered on another folds the second into the first. These need real sign-in: the dev login has no account to speak for.
+  const accountOf = (request: { accountId: number | null }) => {
+    if (request.accountId === null) throw new BadRequest("linking needs real sign-in, which this server does not have");
+    return request.accountId;
+  };
+  app.get("/account/sign-ins", async (request) => accountView(db, accountOf(request)));
+  app.post("/account/link-code", async (request) => makeLinkCode(db, accountOf(request), now()));
+  app.post<{ Body: { code: string; tradingTinkerId?: number; confirmed?: boolean } }>(
+    "/account/link",
+    {
+      schema: {
+        body: {
+          type: "object",
+          required: ["code"],
+          properties: {
+            code: { type: "string", minLength: 1, maxLength: 32 },
+            tradingTinkerId: { type: "integer", minimum: 1 },
+            confirmed: { type: "boolean" },
+          },
+        },
+      },
+    },
+    async (request) =>
+      link(db, accountOf(request), request.body.code, now(), { tradingTinkerId: request.body.tradingTinkerId, confirmed: request.body.confirmed === true }),
+  );
 
   // Who the token speaks for, so the client can list and open its own Tinkers (null under the dev login), and whether to show the dev tools.
   app.get("/me", async (request) => ({
@@ -595,19 +649,36 @@ export function buildApi({
     { schema: { body: { type: "object", required: ["qty"], properties: { qty: { type: "integer", minimum: 1 } } } } },
     async (request) => openCrates(db, content, Number(request.params.id), request.body.qty, now()),
   );
-  // Buying crates for money: a Stripe Checkout page to send the player to.
-  app.post<{ Params: { id: string }; Body: { crates: number } }>(
+  // Buying crates for money: a Stripe Checkout page to send the player to. Crates are sold as named products
+  // (work order 050), the same ones every store sells. A page loaded before that still sends a count, and is
+  // sold the product holding that many.
+  app.post<{ Params: { id: string }; Body: { product?: string; crates?: number } }>(
     "/tinkers/:id/shop/checkout",
-    { schema: { body: { type: "object", required: ["crates"], properties: { crates: { type: "integer", minimum: 1, maximum: MAX_CRATES } } } } },
+    {
+      schema: {
+        body: {
+          type: "object",
+          properties: { product: { type: "string", minLength: 1, maxLength: 64 }, crates: { type: "integer", minimum: 1, maximum: MAX_CRATES } },
+          anyOf: [{ required: ["product"] }, { required: ["crates"] }],
+        },
+      },
+    },
     async (request) => {
       const shop = content.rules.shop;
       if (!payments || !shop) throw new BadRequest("crates are not sold for money on this server");
+      const { product: wanted, crates } = request.body;
+      const product = shop.products.find((known) => (wanted !== undefined ? known.id === wanted : known.crates === crates));
+      if (!product) {
+        const sold = shop.products.map((known) => known.crates).join(" or ");
+        throw new BadRequest(wanted !== undefined ? `the shop does not sell ${wanted}` : `crates are sold in lots of ${sold}`);
+      }
       const tinkerId = Number(request.params.id);
+      if (await buyingHeld(db, tinkerId)) throw new Refused(`buying is paused on this account while a refund is looked at; write to ${OPT_OUT_CONTACT}`);
       const customer = await stripeCustomerOf(db, tinkerId);
       const url = await payments.checkout({
         tinkerId,
-        crates: request.body.crates,
-        priceCents: shop.crate.priceCents,
+        crates: product.crates,
+        priceCents: product.cents / product.crates,
         cogsPerCrate: shop.crate.cogs,
         lockHours: shop.crate.lockHours,
         siteUrl,
@@ -619,7 +690,7 @@ export function buildApi({
   // Stripe's report of a payment. Signed, so it needs no sign-in; the signature
   // covers the exact bytes, so this route alone keeps its body raw. A paid
   // session queues its crates once, however often Stripe sends it; a refund
-  // or dispute revokes them if they are still locked. Anything Stripe sends
+  // or dispute revokes them if they are still locked, and takes them back if not. Anything Stripe sends
   // that cannot be acted on is still acknowledged, or Stripe retries for days.
   if (payments) {
     app.register(async (hook) => {
@@ -636,7 +707,7 @@ export function buildApi({
         }
         if (news?.type === "paid") {
           try {
-            await grantCrates(db, content, news.tinkerId, news.crates, now(), { source: "stripe", reference: news.sessionId, paymentIntent: news.paymentIntent });
+            await grantPaid(db, content, { store: "stripe", reference: news.sessionId, tinkerId: news.tinkerId, crates: news.crates, alias: news.paymentIntent }, now());
           } catch (error) {
             if (!(error instanceof NotFound)) throw error;
             console.warn(`Stripe payment ${news.sessionId} for Tinker ${news.tinkerId}, who is gone; refund it by hand`);
@@ -645,9 +716,14 @@ export function buildApi({
           if (news.customer) await rememberStripeCustomer(db, news.tinkerId, news.customer);
           broadcast.publish(tinkerChannel(news.tinkerId), { type: "changed" });
         } else if (news?.type === "reversed") {
-          const result = await revokeCrates(db, news.paymentIntent, now());
-          if (result?.revoked) broadcast.publish(tinkerChannel(result.tinkerId), { type: "changed" });
-          else console.warn(result ? `Stripe payment ${news.paymentIntent} ${news.why} after Tinker ${result.tinkerId}'s crates were delivered` : `Stripe payment ${news.paymentIntent} ${news.why}, with no crates`);
+          const result = await reverse(db, content, { store: "stripe", reference: news.paymentIntent, why: news.why }, now());
+          if (!result) console.warn(`Stripe payment ${news.paymentIntent} ${news.why}, with no crates`);
+          else if (result.kind !== "already") broadcast.publish(tinkerChannel(result.tinkerId), { type: "changed" });
+          if (result?.kind === "taken_back") {
+            console.warn(
+              `Stripe payment ${news.paymentIntent} ${news.why} after Tinker ${result.tinkerId}'s crates were delivered: took back ${result.tookCrates} crate(s) and ${result.tookCogs} Cog(s), ${result.shortCogs} Cog(s) already spent`,
+            );
+          }
         }
         return { received: true };
       });
@@ -794,6 +870,10 @@ export function buildApi({
     await liftBan(db, Number(request.params.account));
     return { ban: null };
   });
+  // An admin has looked at an account's refunds (work order 050): buying, paused at the second, is allowed again.
+  app.post<{ Params: { account: string } }>("/admin/players/:account/refunds/reviewed", async (request) =>
+    reviewRefunds(db, Number(request.params.account), Date.now()),
+  );
   app.delete<{ Params: { message: string } }>("/admin/chat/:message", async (request) => removeMessage(db, Number(request.params.message), Date.now()));
 
   /** Which chat a request means: a public channel, this Tinker's guild, or a whisper to one other Tinker. */

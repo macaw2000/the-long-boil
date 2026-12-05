@@ -5,6 +5,7 @@ import { stripePayments } from "./payments.js";
 import { loadContent } from "./content-loader.js";
 import { connect, migrate } from "./db.js";
 import { sesMailer, startReminders } from "./reminders.js";
+import { gameSessions } from "./sessions.js";
 
 const db = connect();
 const ran = await migrate(db);
@@ -19,6 +20,10 @@ if (Boolean(userPoolId) !== Boolean(clientId)) throw new Error("set both COGNITO
 // ADMIN_EMAILS: Google accounts that get the dev tools and skip the trading gate, comma-separated.
 const adminEmails = (process.env.ADMIN_EMAILS ?? "").split(",").filter((email) => email.trim());
 const auth = userPoolId && clientId ? cognitoAuth({ userPoolId, clientId, adminEmails }) : undefined;
+// SESSION_SECRET: signs the game's own session tokens (work order 050), for stores that cannot sign in through Cognito.
+// Without it none are accepted. Nothing issues one yet; work order 051 (Steam) is the first.
+const sessionSecret = process.env.SESSION_SECRET;
+const sessions = auth && sessionSecret ? gameSessions({ secret: sessionSecret }) : undefined;
 // LONG_BOIL_DEV=1 adds a clock that can be skipped forward, for playing days of the game in an evening.
 // Locally it is kept in a file; on a deployed dev server, behind sign-in, in the database, and only admins may skip it.
 const dev =
@@ -45,6 +50,7 @@ const app = buildApi({
   now,
   ...(dev ? { devClock: dev.clock } : {}),
   ...(auth ? { auth } : {}),
+  ...(sessions ? { sessions } : {}),
   ...(prefix ? { prefix } : {}),
   ...(payments ? { payments } : {}),
   ...(siteUrl ? { siteUrl } : {}),
@@ -53,6 +59,7 @@ const app = buildApi({
 });
 if (dev) console.log("dev clock on: POST /dev/skip moves time forward");
 console.log(payments ? `payments: Stripe Checkout, ${payments.testMode ? "test mode" : "LIVE"}` : "payments: none (crates are not sold for money)");
+console.log(sessions ? "sessions: the game's own tokens are accepted" : "sessions: none (no SESSION_SECRET)");
 console.log(auth ? `sign-in: Cognito user pool ${userPoolId}, ${adminEmails.length} admin email(s)` : "sign-in: dev login (trusts any login)");
 // REMINDER_FROM: the address the Boiler reminder comes from (work order 039); without it, none are sent.
 const reminderFrom = process.env.REMINDER_FROM;

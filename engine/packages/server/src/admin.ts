@@ -34,18 +34,20 @@ export async function touchAccount(
   who: { email: string | null; provider: string | null },
   gameNow: number,
   at = Date.now(),
+  /** False for a sign-in linked to the account later: its email and provider only fill a gap, and never replace the first sign-in's. */
+  own = true,
 ): Promise<Ban | null> {
   const seen = new Date(at);
   const row = (
     await db.query(
       `INSERT INTO accounts (login, created_at, email, provider, last_seen_at) VALUES ($1, $6, $3, $4, $2)
        ON CONFLICT (login) DO UPDATE SET
-         email = coalesce(EXCLUDED.email, accounts.email),
-         provider = coalesce(EXCLUDED.provider, accounts.provider),
+         email = CASE WHEN $7 THEN coalesce(EXCLUDED.email, accounts.email) ELSE coalesce(accounts.email, EXCLUDED.email) END,
+         provider = CASE WHEN $7 THEN coalesce(EXCLUDED.provider, accounts.provider) ELSE coalesce(accounts.provider, EXCLUDED.provider) END,
          last_seen_at = CASE WHEN accounts.last_seen_at IS NULL OR accounts.last_seen_at < $2 - make_interval(secs => $5)
                              THEN EXCLUDED.last_seen_at ELSE accounts.last_seen_at END
        RETURNING ban, ban_reason, banned_at`,
-      [login, seen, who.email, who.provider, SEEN_EVERY_MS / 1000, new Date(gameNow)],
+      [login, seen, who.email, who.provider, SEEN_EVERY_MS / 1000, new Date(gameNow), own],
     )
   ).rows[0];
   return banOf(row);
@@ -147,7 +149,7 @@ export async function overview(db: Db, content: GameContent, online: number, adm
   const now = new Date(at);
   const counts = (
     await db.query(
-      `SELECT (SELECT count(*) FROM accounts) AS accounts,
+      `SELECT (SELECT count(*) FROM accounts WHERE closed_at IS NULL) AS accounts,
               (SELECT count(*) FROM tinkers) AS tinkers,
               (SELECT count(*) FROM accounts WHERE last_seen_at > $1) AS day,
               (SELECT count(*) FROM accounts WHERE last_seen_at > $2) AS week`,
@@ -168,7 +170,7 @@ export async function overview(db: Db, content: GameContent, online: number, adm
       `SELECT coalesce(sum(qty) FILTER (WHERE revoked_at IS NULL), 0) AS crates,
               count(DISTINCT tinker_id) FILTER (WHERE revoked_at IS NULL) AS buyers,
               coalesce(sum(qty) FILTER (WHERE revoked_at IS NOT NULL), 0) AS refunded
-       FROM crate_deliveries WHERE source = 'stripe'`,
+       FROM crate_deliveries WHERE source <> 'grant'`,
     )
   ).rows[0];
   const quality = async (name: string, at: number) =>
@@ -206,7 +208,13 @@ export interface PlayerRow {
   createdAt: string;
   lastSeenAt: string | null;
   ban: Ban | null;
+  /** How the account is reached (work order 050): one sign-in, or several joined by a link code. */
+  signIns: { provider: string; subject: string; label: string | null; linkedAt: string }[];
   spentCents: number;
+  /** Payments taken back, by refund or dispute, on any store (work order 050); how many no admin has looked at; and whether buying is paused for it. */
+  refunds: number;
+  refundsUnseen: number;
+  buyingHeld: boolean;
   tinkers: { id: number; name: string; totalLevel: number; act1: number; stage: string; visits: number; crowns: number; cogs: number }[];
 }
 
@@ -217,8 +225,10 @@ export async function players(db: Db, content: GameContent, search = "", limit =
     await db.query(
       `SELECT a.id, a.login, a.email, a.provider, a.created_at, a.last_seen_at, a.ban, a.ban_reason, a.banned_at
        FROM accounts a
-       WHERE $1 = '' OR lower(coalesce(a.email, '')) LIKE '%' || $1 || '%' OR lower(a.login) LIKE '%' || $1 || '%'
+       WHERE a.closed_at IS NULL
+         AND ($1 = '' OR lower(coalesce(a.email, '')) LIKE '%' || $1 || '%' OR lower(a.login) LIKE '%' || $1 || '%'
           OR EXISTS (SELECT 1 FROM tinkers t WHERE t.account_id = a.id AND lower(t.name) LIKE '%' || $1 || '%')
+          OR EXISTS (SELECT 1 FROM sign_ins s WHERE s.account_id = a.id AND lower(s.provider || ':' || s.subject) LIKE '%' || $1 || '%'))
        ORDER BY a.last_seen_at DESC NULLS LAST, a.id DESC LIMIT $2`,
       [q, limit],
     )
@@ -239,12 +249,17 @@ export async function players(db: Db, content: GameContent, search = "", limit =
   const skills = (await db.query("SELECT tinker_id, xp FROM skills WHERE tinker_id = ANY($1)", [tinkers.map((row) => row.id)])).rows;
   const spent = (
     await db.query(
-      `SELECT t.account_id, sum(d.qty) AS crates FROM crate_deliveries d JOIN tinkers t ON t.id = d.tinker_id
-       WHERE d.source = 'stripe' AND d.revoked_at IS NULL AND t.account_id = ANY($1) GROUP BY t.account_id`,
+      `SELECT t.account_id, coalesce(sum(d.qty) FILTER (WHERE d.revoked_at IS NULL), 0) AS crates,
+              count(*) FILTER (WHERE d.revoked_at IS NOT NULL) AS reversed,
+              count(*) FILTER (WHERE d.revoked_at IS NOT NULL AND d.reviewed_at IS NULL) AS unseen
+       FROM crate_deliveries d JOIN tinkers t ON t.id = d.tinker_id
+       WHERE d.source <> 'grant' AND t.account_id = ANY($1) GROUP BY t.account_id`,
       [ids],
     )
   ).rows;
   const crates = new Map(spent.map((row) => [String(row.account_id), Number(row.crates)]));
+  const refunds = new Map(spent.map((row) => [String(row.account_id), { reversed: Number(row.reversed), unseen: Number(row.unseen) }]));
+  const signIns = (await db.query("SELECT account_id, provider, subject, label, linked_at FROM sign_ins WHERE account_id = ANY($1) ORDER BY linked_at, provider, subject", [ids])).rows;
   return accounts.map((row) => ({
     account: Number(row.id),
     login: row.login,
@@ -253,7 +268,13 @@ export async function players(db: Db, content: GameContent, search = "", limit =
     createdAt: row.created_at.toISOString(),
     lastSeenAt: row.last_seen_at?.toISOString() ?? null,
     ban: banOf(row),
+    signIns: signIns
+      .filter((signIn) => String(signIn.account_id) === String(row.id))
+      .map((signIn) => ({ provider: signIn.provider, subject: signIn.subject, label: signIn.label, linkedAt: signIn.linked_at.toISOString() })),
     spentCents: (crates.get(String(row.id)) ?? 0) * priceOf(content),
+    refunds: refunds.get(String(row.id))?.reversed ?? 0,
+    refundsUnseen: refunds.get(String(row.id))?.unseen ?? 0,
+    buyingHeld: (refunds.get(String(row.id))?.reversed ?? 0) >= 2 && (refunds.get(String(row.id))?.unseen ?? 0) >= 1,
     tinkers: tinkers
       .filter((tinker) => String(tinker.account_id) === String(row.id))
       .map((tinker) => ({
@@ -276,6 +297,8 @@ export interface PlayerDetail extends PlayerRow {
   events: { tinker: string; type: string; at: string }[];
   purchases: Purchase[];
   chat: { id: number; tinker: string; channel: string; text: string; at: string; removed: boolean }[];
+  /** Every account folded into this one by a link code, newest first. */
+  links: { at: string; closedAccount: number; closedLogin: string; tinkers: number[] }[];
 }
 
 export interface Purchase {
@@ -285,9 +308,13 @@ export interface Purchase {
   email: string | null;
   crates: number;
   cents: number;
+  /** '<store>:<the store's transaction id>'. */
   reference: string | null;
+  store: string;
   at: string;
   refunded: boolean;
+  /** For a payment taken back: why, what was taken back after delivery, and the Cogs already spent that were not. */
+  reversal: { why: string | null; tookCrates: number; tookCogs: number; shortCogs: number; reviewed: boolean } | null;
 }
 
 /** One account in full: its row, its Tinkers' last 60 events, its purchases and its last 60 chat messages. */
@@ -316,16 +343,23 @@ export async function player(db: Db, content: GameContent, account: number): Pro
     at: message.at.toISOString(),
     removed: message.removed_at !== null,
   }));
-  return { ...row, events, purchases: await purchases(db, content, account), chat };
+  const links = (
+    await db.query(
+      "SELECT l.at, l.closed_account_id, a.login, l.tinkers FROM account_links l JOIN accounts a ON a.id = l.closed_account_id WHERE l.kept_account_id = $1 ORDER BY l.id DESC",
+      [account],
+    )
+  ).rows.map((link) => ({ at: link.at.toISOString(), closedAccount: Number(link.closed_account_id), closedLogin: link.login, tinkers: link.tinkers.map(Number) }));
+  return { ...row, events, purchases: await purchases(db, content, account), chat, links };
 }
 
-/** Every Stripe purchase, newest first, or one account's. */
+/** Every purchase on any store, newest first, or one account's. */
 export async function purchases(db: Db, content: GameContent, account?: number): Promise<Purchase[]> {
   const rows = (
     await db.query(
-      `SELECT d.id, d.tinker_id, t.name, a.email, d.qty, d.reference, d.created_at, d.revoked_at
+      `SELECT d.id, d.tinker_id, t.name, a.email, d.qty, d.reference, d.source, d.created_at, d.revoked_at,
+              d.reversed_why, d.took_crates, d.took_cogs, d.short_cogs, d.reviewed_at
        FROM crate_deliveries d JOIN tinkers t ON t.id = d.tinker_id JOIN accounts a ON a.id = t.account_id
-       WHERE d.source = 'stripe' AND ($1::bigint IS NULL OR a.id = $1)
+       WHERE d.source <> 'grant' AND ($1::bigint IS NULL OR a.id = $1)
        ORDER BY d.created_at DESC LIMIT 500`,
       [account ?? null],
     )
@@ -338,8 +372,13 @@ export async function purchases(db: Db, content: GameContent, account?: number):
     crates: Number(row.qty),
     cents: Number(row.qty) * priceOf(content),
     reference: row.reference,
+    store: row.source,
     at: row.created_at.toISOString(),
     refunded: row.revoked_at !== null,
+    reversal:
+      row.revoked_at === null
+        ? null
+        : { why: row.reversed_why, tookCrates: row.took_crates, tookCogs: row.took_cogs, shortCogs: row.short_cogs, reviewed: row.reviewed_at !== null },
   }));
 }
 
@@ -384,4 +423,14 @@ export async function removeMessage(db: Db, message: number, at: number): Promis
   ).rows[0];
   if (!row) throw new NotFound(`no message ${message}`);
   return { channel: row.channel };
+}
+
+/** An admin has looked at an account's refunds: its payments taken back are marked seen, which lets it buy again. */
+export async function reviewRefunds(db: Db, account: number, at: number): Promise<{ reviewed: number }> {
+  const done = await db.query(
+    `UPDATE crate_deliveries SET reviewed_at = $2
+     WHERE revoked_at IS NOT NULL AND reviewed_at IS NULL AND tinker_id IN (SELECT id FROM tinkers WHERE account_id = $1)`,
+    [account, new Date(at)],
+  );
+  return { reviewed: done.rowCount ?? 0 };
 }

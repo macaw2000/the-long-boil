@@ -32,7 +32,9 @@ import { NewGear } from "./NewGear";
 import { ReminderNotice } from "./ActionBar";
 import { Admin } from "./Admin";
 import { BottomBar, SideNav, SkillStrip, type Place, type PlaceBadge } from "./SideNav";
-import { Shop, takeCheckoutReturn } from "./Shop";
+import { storage, takeCheckoutReturn } from "./platform";
+import { Shop } from "./Shop";
+import { SignIns } from "./SignIns";
 import { SkillIcon, SkillView } from "./SkillView";
 import { play } from "./sound";
 import { ItemIcon, Scene, zoneOf } from "./Sprite";
@@ -81,7 +83,7 @@ export function Workshop({ content, tinkerId, admin, onLeave }: { content: Conte
   const [away, setAway] = useState<{ ledger: LedgerData; trades: TradeNote[]; guild: GuildActivity | null } | null>(null);
   // A chat tab asked for from outside the chat, as the ledger's "Read guild chat" does.
   const [chatFocus, setChatFocus] = useState<{ channel: ChatChannel; ask: number } | undefined>(undefined);
-  // Back from Stripe's checkout: open at the shop, which says how it went.
+  // Back from buying: open at the shop, which says how it went.
   const [checkoutReturn] = useState(takeCheckoutReturn);
   const [guide, setGuideState] = useState<GuideState>(() => loadGuide(tinkerId));
   const guideTouched = useRef(false);
@@ -342,21 +344,11 @@ export function Workshop({ content, tinkerId, admin, onLeave }: { content: Conte
 
   // A notice pinned since this Tinker last opened the Guild tab counts on the Guild badge until it is read.
   const noticeAt = guildView?.guild?.notice?.at ?? null;
-  const [noticeSeen, setNoticeSeen] = useState(() => {
-    try {
-      return globalThis.localStorage?.getItem(`long-boil.notice.${tinkerId}`) ?? null;
-    } catch {
-      return null;
-    }
-  });
+  const [noticeSeen, setNoticeSeen] = useState(() => storage.get(`long-boil.notice.${tinkerId}`));
   useEffect(() => {
     if (place !== "guild" || !noticeAt || noticeAt === noticeSeen) return;
     setNoticeSeen(noticeAt);
-    try {
-      globalThis.localStorage?.setItem(`long-boil.notice.${tinkerId}`, noticeAt);
-    } catch {
-      // Without storage the notice counts as read for this visit only.
-    }
+    storage.set(`long-boil.notice.${tinkerId}`, noticeAt);
   }, [place, noticeAt, noticeSeen, tinkerId]);
 
   // Another Tinker's inspect card, opened from chat, the roster or a board.
@@ -710,6 +702,7 @@ export function Workshop({ content, tinkerId, admin, onLeave }: { content: Conte
         <Stores content={content} tinker={tinker} name={name} />
         {firstsOpen && <Firsts tinker={tinker} onOutcome={apply} />}
         {loadout}
+        <SignIns />
       </View>
     ) : (
       <View style={{ height: 520 }}>
@@ -943,24 +936,16 @@ function guideKey(tinkerId: number) {
 
 /** Drops this browser's copy of the guide, for a Tinker started over: the server's copy is gone too, so the guide runs again. */
 export function forgetGuide(tinkerId: number) {
-  try {
-    globalThis.localStorage?.removeItem(guideKey(tinkerId));
-  } catch {
-    // Storage may be blocked; the server's copy is already cleared.
-  }
+  storage.remove(guideKey(tinkerId));
 }
 
 function hasSavedGuide(tinkerId: number): boolean {
-  try {
-    return Boolean(globalThis.localStorage?.getItem(guideKey(tinkerId)));
-  } catch {
-    return false;
-  }
+  return Boolean(storage.get(guideKey(tinkerId)));
 }
 
 function loadGuide(tinkerId: number): GuideState {
   try {
-    const saved = globalThis.localStorage?.getItem(guideKey(tinkerId));
+    const saved = storage.get(guideKey(tinkerId));
     if (saved) return JSON.parse(saved) as GuideState;
   } catch {
     // Fall through to a fresh guide.
@@ -969,10 +954,6 @@ function loadGuide(tinkerId: number): GuideState {
 }
 
 function saveGuide(tinkerId: number, state: GuideState, toServer = true) {
-  try {
-    globalThis.localStorage?.setItem(guideKey(tinkerId), JSON.stringify(state));
-  } catch {
-    // Without storage the server's copy is enough.
-  }
+  storage.set(guideKey(tinkerId), JSON.stringify(state));
   if (toServer) api.saveGuide(tinkerId, state).catch(() => undefined);
 }

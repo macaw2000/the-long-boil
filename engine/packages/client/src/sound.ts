@@ -9,6 +9,7 @@
 // workshop left open in the background keeps quiet.
 
 import { useEffect, useState } from "react";
+import { storage } from "./platform";
 
 export type Sound = "valve" | "clink" | "thud" | "level" | "tube" | "hit" | "crit" | "find" | "claim";
 
@@ -20,19 +21,11 @@ const web = globalThis as unknown as Web;
 let context: AudioContext | null = null;
 
 export function soundOn(): boolean {
-  try {
-    return globalThis.localStorage?.getItem(SOUND_KEY) !== "off";
-  } catch {
-    return true;
-  }
+  return storage.get(SOUND_KEY) !== "off";
 }
 
 function setSoundOn(on: boolean) {
-  try {
-    globalThis.localStorage?.setItem(SOUND_KEY, on ? "on" : "off");
-  } catch {
-    // Without storage the switch lasts for this visit only.
-  }
+  storage.set(SOUND_KEY, on ? "on" : "off");
 }
 
 /** The switch on the bar: whether sound is on, and a way to flip it. */

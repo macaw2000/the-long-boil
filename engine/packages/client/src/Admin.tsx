@@ -175,7 +175,8 @@ function PlayerLine({ player, onPress }: { player: AdminPlayer; onPress: () => v
           {player.ban ? <Text style={{ color: colors.scald }}> · {player.ban.kind === "full" ? "banned" : "chat banned"}</Text> : null}
         </Text>
         <Text style={ui.muted}>
-          {player.spentCents ? `${money(player.spentCents)} · ` : ""}seen {ago(player.lastSeenAt)}
+          {player.spentCents ? `${money(player.spentCents)} · ` : ""}
+          {player.buyingHeld ? "buying paused · " : player.refundsUnseen ? "refund to look at · " : ""}seen {ago(player.lastSeenAt)}
         </Text>
       </View>
       <Text style={ui.muted}>
@@ -216,6 +217,17 @@ function PlayerView({ account, onBack }: { account: number; onBack: () => void }
           {data.provider ?? "unknown provider"} · joined {day(data.createdAt)} · seen {ago(data.lastSeenAt)} · spent {money(data.spentCents)}
         </Text>
         <Text style={[ui.muted, { fontSize: 11 }]}>{data.login}</Text>
+        {data.signIns.map((signIn) => (
+          <Text key={`${signIn.provider}:${signIn.subject}`} style={[ui.muted, { fontSize: 11 }]}>
+            Sign-in: {signIn.label ?? signIn.provider} ({signIn.provider}:{signIn.subject}), since {day(signIn.linkedAt)}
+          </Text>
+        ))}
+        {data.links.map((link) => (
+          <Text key={link.closedAccount} style={[ui.muted, { fontSize: 11 }]}>
+            Linked {day(link.at)}: account {link.closedAccount} ({link.closedLogin}) was folded into this one
+            {link.tinkers.length ? `, bringing ${link.tinkers.length} Tinker${link.tinkers.length === 1 ? "" : "s"}` : ""}
+          </Text>
+        ))}
         {data.tinkers.map((tinker) => (
           <Text key={tinker.id} style={ui.text}>
             {tinker.name}: total level {tinker.totalLevel}, Act I {tinker.act1}%, {tinker.crowns.toLocaleString()} Crowns, {tinker.cogs} Cogs
@@ -290,6 +302,17 @@ function PlayerView({ account, onBack }: { account: number; onBack: () => void }
 
       <View style={[ui.panel, { gap: 6 }]}>
         <Text style={ui.heading}>Purchases ({data.purchases.length})</Text>
+        {data.refunds > 0 && (
+          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <Text style={[ui.text, { color: colors.scald }]}>
+              {data.refunds} taken back{data.refundsUnseen ? `, ${data.refundsUnseen} not yet looked at` : ""}
+              {data.buyingHeld ? ". Buying is paused for this account." : "."}
+            </Text>
+            {data.refundsUnseen > 0 && (
+              <Chip label={data.buyingHeld ? "Looked at: let them buy" : "Mark looked at"} active={false} disabled={busy} onPress={() => act(api.admin.refundsReviewed(data.account))} />
+            )}
+          </View>
+        )}
         {data.purchases.length === 0 && <Text style={ui.muted}>None.</Text>}
         {data.purchases.map((purchase) => (
           <PurchaseLine key={purchase.id} purchase={purchase} />
@@ -333,9 +356,17 @@ function PurchaseLine({ purchase }: { purchase: AdminPurchase }) {
   return (
     <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
       <Text style={[ui.text, purchase.refunded && { color: colors.muted, textDecorationLine: "line-through" }]}>
-        {money(purchase.cents)} · {purchase.crates} {purchase.crates === 1 ? "crate" : "crates"} · {purchase.tinker}
+        {money(purchase.cents)} · {purchase.crates} {purchase.crates === 1 ? "crate" : "crates"} · {purchase.tinker} · {purchase.store}
         {purchase.email ? <Text style={ui.muted}> ({purchase.email})</Text> : null}
-        {purchase.refunded ? <Text style={{ color: colors.scald }}> · refunded</Text> : null}
+        {purchase.refunded ? (
+          <Text style={{ color: colors.scald }}>
+            {" "}
+            · {purchase.reversal?.why ?? "refunded"}
+            {purchase.reversal && purchase.reversal.tookCrates + purchase.reversal.tookCogs + purchase.reversal.shortCogs > 0
+              ? `: took ${purchase.reversal.tookCrates} crate(s) and ${purchase.reversal.tookCogs} Cog(s), ${purchase.reversal.shortCogs} already spent`
+              : ""}
+          </Text>
+        ) : null}
       </Text>
       <Text style={ui.muted}>{day(purchase.at)}</Text>
     </View>

@@ -8,9 +8,13 @@
 // Tinker id it is given.
 
 import { CognitoJwtVerifier } from "aws-jwt-verify";
+import type { SignIn } from "./sign_ins.js";
 
 export interface Identity {
+  /** The label a first visit gives the account. The account a token opens is found through its sign-in (work order 050), so two sign-ins may share one. */
   login: string;
+  /** Who vouches for the player, and under what name; read from `login` when left out. */
+  signIn?: SignIn;
   /** May use the dev tools and skips the trading gate (Jeremy, 24 October 2026). */
   admin: boolean;
   /** The email the account signed in with, and through which provider, kept for the admin console (milestone 14). */
@@ -50,7 +54,7 @@ export function cognitoAuth({
       } catch {
         throw new Unauthorized("sign in again");
       }
-      return { login: `cognito:${claims.sub}`, admin: isAdmin(claims, admins), ...whoIs(claims) };
+      return { login: `cognito:${claims.sub}`, signIn: { provider: "cognito", subject: claims.sub }, admin: isAdmin(claims, admins), ...whoIs(claims) };
     },
   };
 }

@@ -1,8 +1,9 @@
 // Cog Crates for money (GDD section 8, Payments path): Stripe Checkout in
 // test mode. The server asks Stripe for a hosted checkout page and sends the
 // player there; Stripe reports the paid session to POST /stripe/webhook,
-// signed, and the crates are queued as a locked delivery whose reference is
-// the Checkout Session id, so a payment reported twice delivers once. The
+// signed, and the crates are queued through the store-neutral ledger
+// (shop.ts grantPaid, work order 050) under the Checkout Session id, so a
+// payment reported twice delivers once. The
 // GDD put the webhook in a Lambda with DynamoDB; the game server and
 // Postgres's unique reference give the same once-only grant with one less
 // service (Jeremy, 27 October 2026).
@@ -79,10 +80,21 @@ const COG_CRATE_TAX_CODE = "txcd_10201003";
  * Customers. A live key is refused unless `allowLive` (STRIPE_ALLOW_LIVE=1),
  * so a test environment can never take real money by a pasted key.
  */
-export function stripePayments({ apiKey, webhookSecret, allowLive = false }: { apiKey: string; webhookSecret: string; allowLive?: boolean }): Payments {
+export function stripePayments({
+  apiKey,
+  webhookSecret,
+  allowLive = false,
+  client,
+}: {
+  apiKey: string;
+  webhookSecret: string;
+  allowLive?: boolean;
+  /** Stands in for Stripe in tests, so what a checkout asks of Stripe can be read without calling it. */
+  client?: Pick<Stripe, "checkout" | "webhooks">;
+}): Payments {
   const testMode = !apiKey.includes("_live_");
   if (!testMode && !allowLive) throw new Error("a live Stripe key needs STRIPE_ALLOW_LIVE=1");
-  const stripe = new Stripe(apiKey);
+  const stripe = client ?? new Stripe(apiKey);
   return {
     testMode,
     async checkout({ tinkerId, crates, priceCents, cogsPerCrate, lockHours, siteUrl, customer }) {

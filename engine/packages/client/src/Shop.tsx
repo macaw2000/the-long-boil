@@ -1,36 +1,17 @@
 // The Cog Shop (GDD section 8): Cog Crates to buy and open, crates still
 // locked, the four time savers Cogs buy, and the wardrobe of looks (work
 // order 042). Nothing here buys story, Nerve or power; the page says so, because the promise is the point. Buying goes
-// to Stripe's own checkout page, which sends the player back with
-// ?checkout=paid or ?checkout=cancelled.
+// through the store this build runs in (platform.ts): on the web, a checkout
+// page that sends the player back when it is done.
 
 import { useCallback, useEffect, useState } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { api, type Content, type Outcome, type Purchase, type ShopOutcome, type ShopView, type Tinker } from "./api";
 import { duration } from "./format";
+import { buy, shopWording, type CheckoutReturn } from "./platform";
 import { ItemIcon, UiIcon } from "./Sprite";
 import { colors, ui } from "./theme";
 import { Wardrobe } from "./Wardrobe";
-
-export type CheckoutReturn = "paid" | "cancelled" | null;
-
-/** Whether this page load is a return from Stripe's checkout; the address is tidied so a reload does not say it again. */
-export function takeCheckoutReturn(): CheckoutReturn {
-  if (Platform.OS !== "web") return null;
-  try {
-    const url = new URL(globalThis.location.href);
-    const value = url.searchParams.get("checkout");
-    if (value === null) return null;
-    url.searchParams.delete("checkout");
-    globalThis.history.replaceState(null, "", url.toString());
-    return value === "paid" ? "paid" : "cancelled";
-  } catch {
-    return null;
-  }
-}
-
-/** Crates offered for money at once: one, or a stack. */
-const BUNDLES = [1, 5];
 
 export function Shop({
   content,
@@ -72,11 +53,9 @@ export function Shop({
     take(api.shop(tinkerId));
   }, [take, tinkerId, changed]);
 
-  const pay = (crates: number) => {
+  const pay = (product: string) => {
     setBusy(true);
-    api
-      .checkout(tinkerId, crates)
-      .then(({ url }) => globalThis.location.assign(url))
+    buy(tinkerId, product)
       .catch((reason: Error) => {
         setError(reason.message);
         setBusy(false);
@@ -164,30 +143,25 @@ export function Shop({
         </View>
         {returned === "paid" && (
           <Text style={[ui.text, { color: colors.verdigris }]}>
-            Paid, thank you.{" "}
-            {shop.crate.lockHours > 0
-              ? `Your crates are on their way and unlock in ${shop.crate.lockHours} hours; they show below as soon as Stripe confirms.`
-              : "Your crates land here as soon as Stripe confirms the payment, usually within a minute."}
+            Paid, thank you. {shopWording.paid(shop.crate.lockHours)}
           </Text>
         )}
-        {returned === "cancelled" && <Text style={ui.muted}>Checkout cancelled; nothing was charged.</Text>}
-        {content.payments ? (
+        {returned === "cancelled" && <Text style={ui.muted}>{shopWording.cancelled}</Text>}
+        {content.payments && shop.buyingHeld ? (
+          <Text style={[ui.muted, { fontSize: 12 }]}>{shopWording.held}</Text>
+        ) : content.payments ? (
           <View style={{ gap: 6 }}>
             <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-              {BUNDLES.map((crates) => (
+              {terms.products.map((product) => (
                 <Button
-                  key={crates}
-                  label={`Buy ${crates} ${crates === 1 ? "crate" : "crates"} · $${((crates * shop.crate.priceCents) / 100).toFixed(2)}`}
+                  key={product.id}
+                  label={`Buy ${product.crates} ${product.crates === 1 ? "crate" : "crates"} · $${(product.cents / 100).toFixed(2)}`}
                   disabled={busy}
-                  onPress={() => pay(crates)}
+                  onPress={() => pay(product.id)}
                 />
               ))}
             </View>
-            {content.payments.testMode && (
-              <Text style={[ui.muted, { fontSize: 12, color: colors.copper }]}>
-                Test mode: no real money moves. Pay with card 4242 4242 4242 4242, any future date and any CVC.
-              </Text>
-            )}
+            {content.payments.testMode && <Text style={[ui.muted, { fontSize: 12, color: colors.copper }]}>{shopWording.testMode}</Text>}
           </View>
         ) : (
           <Text style={[ui.muted, { fontSize: 12 }]}>Buying crates for ${(shop.crate.priceCents / 100).toFixed(2)} opens soon.</Text>

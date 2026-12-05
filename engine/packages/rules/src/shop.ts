@@ -17,6 +17,15 @@ export interface CogShop {
   nightLamp: { cogs: number; nerveCap: number };
   /** The Boiler Boost: `percent` faster work for `hours`, stacking onto any Boost already burning. */
   boost: { cogs: number; percent: number; hours: number };
+  /** What is sold for money, by name: every store sells these and nothing else (work order 050). */
+  products: CrateProduct[];
+}
+
+/** A named thing a store sells: so many crates for so many US cents. Its id is the product id in every store. */
+export interface CrateProduct {
+  id: string;
+  crates: number;
+  cents: number;
 }
 
 export const PURCHASES = ["queue_slot", "boiler_upgrade", "night_lamp", "boiler_boost"] as const;
@@ -87,5 +96,6 @@ export function readCogShop(file: any): CogShop {
     boilerUpgrade: { cogs: file.boiler_upgrade.cogs, hours: file.boiler_upgrade.hours, maxHours: file.boiler_upgrade.max_hours },
     nightLamp: { cogs: file.night_lamp.cogs, nerveCap: file.night_lamp.nerve_cap },
     boost: { cogs: file.boiler_boost.cogs, percent: file.boiler_boost.speed_percent, hours: file.boiler_boost.hours },
+    products: (file.products ?? []).map((product: any) => ({ id: product.sku, crates: product.crates, cents: product.price_usd_cents })),
   };
 }
