@@ -324,6 +324,47 @@ Pixel art sprite for a steampunk idle game, "The Long Boil". Limited palette: br
 
 If the Smithing pose comes back with a hammer in each hand, as the first Tinker's did, ask for those two cells alone as a 2 by 1 sheet and save it as `tinkerf-smithing.jpeg`; the import uses it when it is there.
 
+## 19. The Steam store page (4 images), 6 December 2026
+
+Done, the same day, all first try: `scripts/art/steam_store.py` writes the ten files Steamworks takes to `art/steam/`. The title matched the splash's lettering. The icons are the game's existing pixel kettle (`engine/packages/client/assets/icon.png`), so Steam, the browser tab and the phones show one icon; the painted `steam-icon.jpeg` is kept in `art/concepts/sheets/` in case Jeremy prefers it. The library hero is the wide painting scaled up about two and a half times, so it is soft at full size; if Valve or Jeremy dislike it, ask Gemini for the wide painting again at a larger size.
+
+Work order 051. Valve won't let the store page go up as Coming Soon without these, and it has to stay up for two weeks before release, so these come first.
+
+Sizes checked against [Steamworks: Graphical Assets](https://partner.steamgames.com/doc/store/assets) and [Library Assets](https://partner.steamgames.com/doc/store/assets/libraryassets) on 6 December 2026: header 920 by 430, small 462 by 174, main 1232 by 706, vertical 748 by 896, library capsule 600 by 900, library header 920 by 430, library hero 3840 by 1240 (artwork only, no words), and the library logo, a PNG 1280 wide and/or 720 tall. Every capsule must show the game's name and no other text: no quotes, no genre, no "free to play".
+
+Gemini's lettering can't be trusted at every size, so **no painting here has words in it**. The title is drawn once, alone (image 3), and I place it on each crop. All four are drawn from `art/splash.jpg`, so the Steam page looks like the game players open.
+
+Save them in `~/Downloads` with these names. I'll crop, scale and place the title, and make the screenshots (at least five at 1920 by 1080) from the live game myself.
+
+1. **`steam-wide.jpeg`** gives the main, header, small and library header capsules, the library hero and the page background. Attach `art/splash.jpg`.
+2. **`steam-tall.jpeg`** gives the vertical and library capsules. Attach `art/splash.jpg`.
+3. **`steam-title.jpeg`** gives the library logo and the title on every capsule. Attach `art/splash.jpg`.
+4. **`steam-icon.jpeg`** gives the Steam community icon and the desktop shell's icon, and later the App Store and Google Play icons. Attach `art/splash.jpg`.
+
+The prompts, each whole:
+
+**1. `steam-wide`:**
+```
+Edit the attached image into a wider painting. Remove the title plaque "The Long Boil" and the "A Steampunk Idle Game" plaque under it, and paint in the sky and rooftops behind them. Then extend the scene to the left and to the right so the picture is 21:9: more brass rooftops, copper domes, kettle-shaped boiler towers venting steam, and more sky with distant floating islands and one or two small airships. Keep the Tinker exactly as drawn, sitting on the roof, and move nothing that is already there. The same painterly style, colours, golden-hour light and softness as the attached image, as if the same artist had painted a wider canvas. Leave a calm open stretch of sky above and to the left of the Tinker with nothing detailed in it, because a title will be placed there. No text, no lettering, no plaques, no signs, no numbers, no watermark. 21:9 aspect ratio.
+```
+
+**2. `steam-tall`:**
+```
+Repaint the attached image as a tall portrait picture, 2:3 aspect ratio, in exactly the same painterly style, colours, golden-hour light and softness, as if the same artist painted it. The same young Tinker, dressed exactly as in the attached image (goggles pushed up on the forehead, patched leather apron, cream shirt with rolled sleeves), sits on a brass rooftop in the lower third of the picture, facing the same way. Behind and above: copper domes, kettle-shaped boiler towers venting warm steam, and a tall sky with distant floating islands and two small airships. Remove the title plaque and the subtitle plaque. Keep the top third of the picture calm open sky with nothing detailed in it, because a title will be placed there. Keep the Tinker and the rooftop clear of the outer edges, since the picture will be trimmed slightly at the sides. No text, no lettering, no plaques, no signs, no numbers, no watermark.
+```
+
+**3. `steam-title`:**
+```
+Redraw only the title plaque "The Long Boil" from the attached image, larger, so it fills most of the picture from left to right: the same plaque shape, the same brass and copper, the same rivets, the same lettering style, spelled exactly "The Long Boil". Leave out the "A Steampunk Idle Game" plaque and everything else in the image. Background: one flat solid pure magenta #FF00FF, edge to edge, with crisp edges where the plaque meets the magenta: no shadow, no glow, no steam, no halo, no pink or magenta in the plaque itself. 16:9 aspect ratio, the plaque centred with clear magenta all round it.
+```
+
+**4. `steam-icon`:**
+```
+Painterly app icon in exactly the style, colours and light of the attached image. A single round brass kettle-boiler with a copper dome lid, a small pressure gauge on its front with the needle up, and a curl of warm cream steam rising from its spout, seen slightly from the front. It fills the middle of the picture, with a simple dark soot-brown background behind it that has a soft warm glow around the kettle. Bold, simple shapes and strong contrast so it still reads as a kettle when shrunk to the size of a fingernail. No text, no letters, no numbers on the gauge, no border, no frame, no rounded corners, no watermark. 1:1 aspect ratio, a square filled edge to edge.
+```
+
+If the title comes back misspelt or in different lettering, attach the bad result with `art/splash.jpg` and say "the lettering must match the attached splash exactly". If the extended sides of `steam-wide` look painted by another hand, ask for only that side redone.
+
 ## Order of work
 
 Backgrounds and skill icons change the look most for the least work, so start there. Then Sheets A and B (every tile and the stores grid use them), the Rust Rats and Scrapjaw, the Tinker, and the vignettes.
