@@ -5,6 +5,7 @@
 
 import { PIECE_SLOTS, type Armour, type CombatConstants, type DropTable, type Monster, type Piece, type PieceSlot, type Tool, type Weapon } from "./combat.js";
 import type { CrawlTerms } from "./crawlways.js";
+import type { TrialTerms } from "./trials.js";
 import type { CogShop } from "./shop.js";
 import type { RoadSection, Scene } from "./story.js";
 import type { WorkOrder } from "./work_orders.js";
@@ -64,6 +65,8 @@ export interface Content {
   shop: CogShop | null;
   /** The Crawlways and the kit they are climbed with (work orders 056 and 057), or null in content without them. */
   crawlways: CrawlTerms | null;
+  /** The Guild Trials (work order 058), or null in content without them. */
+  trials: TrialTerms | null;
 }
 
 export interface CurveRow {
@@ -104,6 +107,7 @@ export interface ContentSources {
   grocer?: string[];
   shop?: CogShop | null;
   crawlways?: CrawlTerms | null;
+  trials?: TrialTerms | null;
 }
 
 function index<T>(rows: T[], key: (row: T) => string, what: string): Map<string, T> {
@@ -187,5 +191,6 @@ export function buildContent(sources: ContentSources): Content {
     grocer: new Set(sources.grocer ?? []),
     shop: sources.shop ?? null,
     crawlways: sources.crawlways ?? null,
+    trials: sources.trials ?? null,
   };
 }

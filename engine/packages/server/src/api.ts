@@ -23,6 +23,7 @@ import {
   acceptApplication,
   acceptInvite,
   applyToGuild,
+  buyTrialKeepsake,
   claimLeadership,
   disbandGuild,
   dropRequest,
@@ -30,7 +31,9 @@ import {
   guildChannel,
   inviteToGuild,
   lookAtGuild,
+  raiseTrialBuilding,
   readGuild,
+  signForTrials,
   removeMember,
   renameGuild,
   setNotice,
@@ -805,7 +808,24 @@ export function buildApi({
     return outcome.view;
   };
   const idOf = (params: { id: string }) => Number(params.id);
-  app.get<{ Params: { id: string } }>("/tinkers/:id/guild", async (request) => (await readGuild(db, content, idOf(request.params), now())).view);
+  app.get<{ Params: { id: string } }>("/tinkers/:id/guild", async (request) => {
+    // The first look after the trials' lock runs them, and the rest of the guild is told.
+    const { view, touched } = await readGuild(db, content, idOf(request.params), now());
+    for (const other of touched) broadcast.publish(tinkerChannel(other), { type: "guild" });
+    return view;
+  });
+  // Guild Trials (work order 058): sign up, raise a building, buy a keepsake.
+  app.put<{ Params: { id: string }; Body: { skilling: string | null; combat: boolean } }>(
+    "/tinkers/:id/guild/trials",
+    { schema: { body: { type: "object", required: ["skilling", "combat"], additionalProperties: false, properties: { skilling: { type: ["string", "null"], maxLength: 40 }, combat: { type: "boolean" } } } } },
+    async (request) => guildDone(idOf(request.params), await signForTrials(db, content, idOf(request.params), request.body, now())),
+  );
+  app.post<{ Params: { id: string; key: string } }>("/tinkers/:id/guild/buildings/:key", async (request) =>
+    guildDone(idOf(request.params), await raiseTrialBuilding(db, content, idOf(request.params), request.params.key, now())),
+  );
+  app.post<{ Params: { id: string; key: string } }>("/tinkers/:id/guild/keepsakes/:key", async (request) =>
+    guildDone(idOf(request.params), await buyTrialKeepsake(db, content, idOf(request.params), request.params.key, now())),
+  );
   app.post<{ Params: { id: string }; Body: { name: string } }>(
     "/tinkers/:id/guild",
     { schema: { body: { type: "object", required: ["name"], properties: { name: { type: "string", maxLength: 80 } } } } },

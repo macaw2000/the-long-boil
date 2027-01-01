@@ -567,7 +567,7 @@ export function grantHot(state: TinkerState, goes: number): TinkerState {
 }
 
 /** The speed, in percent, of the tool held for a go's skill; 0 for a fight or no tool. */
-function toolSpeed(state: TinkerState, content: Content, skill: string | undefined): number {
+export function toolSpeed(state: TinkerState, content: Content, skill: string | undefined): number {
   const tool = skill ? held(state, content.tools.get(state.tools[skill] ?? "")) : undefined;
   return tool && levelFor(state.skillXp[tool.skill] ?? 0, content) >= tool.level_required ? tool.speed : 0;
 }

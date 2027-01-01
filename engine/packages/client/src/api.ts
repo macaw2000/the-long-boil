@@ -464,6 +464,7 @@ export type GuildActivityEntry = { at: string; tinker: { id: number; name: strin
   | { kind: "founded" | "joined" | "left" | "removed" | "notice" | "claimed" }
   | { kind: "renamed"; name: string }
   | { kind: "tier"; contract: string; tier: number }
+  | { kind: "trial"; trial: string; tier: number; others: number }
   | { kind: "rank"; rank: GuildRank; by: string }
   | { kind: "level"; skill: string; level: number }
   | { kind: "boss"; monster: string }
@@ -483,6 +484,7 @@ export interface GuildView {
     maxMembers: number;
     workshop: { level: number; into: number; cost: number | null };
     contracts: ContractsView;
+    trials: TrialsView | null;
     /** Set while the leader is long away: when this Tinker may take over. */
     claim: { leader: string; at: string } | null;
   } | null;
@@ -491,6 +493,53 @@ export interface GuildView {
   guilds: { id: number; name: string; members: number; maxMembers: number; recruiting: Recruiting }[];
   totalLevel: number;
   rules: { maxMembers: number; renameCrowns: number; noticeMax: number };
+}
+
+/** A guild's trials this week (packages/server/src/trials.ts). */
+export interface TrialView {
+  kind: "skilling" | "combat";
+  key: string;
+  name: string;
+  line: string;
+  lean: FoeKind[];
+  best: number;
+  signed: { id: number; name: string }[];
+  mine: boolean;
+  result: {
+    tier: number;
+    newBest: boolean;
+    score?: number;
+    works?: { tinker: { id: number; name: string }; work: number }[];
+    party?: { tinker: { id: number; name: string }; damage: number; healed: number }[];
+    end?: { rooms: FoeKind[]; cleared: number; left: { kind: FoeKind; share: number }[] } | null;
+  } | null;
+}
+
+export interface GiftView {
+  key: string;
+  name: string;
+  line: string;
+  gives: "damage" | "health" | "skilling";
+  level: number;
+  cost: number | null;
+}
+
+export interface TrialsView {
+  locksAt: string;
+  endsAt: string;
+  locked: boolean;
+  trials: TrialView[];
+  pay: { signed: number; idle: number } | null;
+  elsewhere: boolean;
+  last: { name: string; tier: number; newBest: boolean }[] | null;
+  foes: { kind: FoeKind; name: string; monster: string }[];
+  scorePerTier: number;
+  helperShare: number;
+  tiersPerToken: number;
+  percentALevel: number;
+  points: number;
+  buildings: GiftView[];
+  keepsakes: GiftView[];
 }
 
 /** A guild's contracts this week (packages/server/src/contracts.ts); all work is in seconds. */
@@ -759,6 +808,9 @@ export const api = {
     request<{ message: ChatMessage }>("POST", `/tinkers/${id}/chat`, { text, channel, ...(to ? { to } : {}) }),
   whispers: (id: number) => request<{ conversations: WhisperConversation[] }>("GET", `/tinkers/${id}/whispers`),
   guild: (id: number) => request<GuildView>("GET", `/tinkers/${id}/guild`),
+  signForTrials: (id: number, choice: { skilling: string | null; combat: boolean }) => request<GuildView>("PUT", `/tinkers/${id}/guild/trials`, choice),
+  raiseBuilding: (id: number, key: string) => request<GuildView>("POST", `/tinkers/${id}/guild/buildings/${key}`),
+  buyKeepsake: (id: number, key: string) => request<GuildView>("POST", `/tinkers/${id}/guild/keepsakes/${key}`),
   foundGuild: (id: number, name: string) => request<GuildView>("POST", `/tinkers/${id}/guild`, { name }),
   guildCard: (id: number, guild: number) => request<GuildCardView>("GET", `/tinkers/${id}/guilds/${guild}`),
   applyToGuild: (id: number, guild: number) => request<GuildView>("POST", `/tinkers/${id}/guilds/${guild}/apply`),

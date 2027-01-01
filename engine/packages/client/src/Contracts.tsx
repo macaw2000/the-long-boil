@@ -41,7 +41,7 @@ export function Contracts({ view, workshop, places }: { view: ContractsView; wor
           ends in {left(new Date(view.endsAt).getTime() - gameNow())} · you hold {view.tokens} Guild {view.tokens === 1 ? "Token" : "Tokens"}
         </Text>
       </View>
-      <Text style={ui.muted}>Work as you always do, and it counts for the guild. Each mark passed earns members a Guild Token, for looks, and the Workshop a point.</Text>
+      <Text style={ui.muted}>Work as you always do, and it counts for the guild. Each mark passed earns members a Guild Token, for looks and keepsakes, and the Workshop a point.</Text>
       {view.contracts.map((contract) => {
         const most = contract.targets[contract.targets.length - 1]!;
         const next = contract.targets[contract.reached];

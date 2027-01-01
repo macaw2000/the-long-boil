@@ -8,6 +8,7 @@ import * as rules from "@long-boil/rules";
 import type { GameContent } from "./content-loader.js";
 import { withTransaction, type Db, type Tx } from "./db.js";
 import { appendEvents, setLastSeq } from "./events.js";
+import { giftsFor } from "./trials.js";
 import { advance, BadRequest, outcome, view, type Outcome } from "./tinkers.js";
 
 export interface CrawlView {
@@ -125,9 +126,11 @@ export function buyRank(db: Db, content: GameContent, tinkerId: number, ability:
 }
 
 export function runCrawl(db: Db, content: GameContent, tinkerId: number, now: number): Promise<CrawlOutcome> {
-  return crawlOp(db, content, tinkerId, now, async (state, tinker, terms) => {
-    const fighter = rules.crawler(tinker, content.rules, "", state.kit, state.ranks);
-    if (!fighter) throw new BadRequest("put a weapon in your hands first");
+  return crawlOp(db, content, tinkerId, now, async (state, tinker, terms, tx) => {
+    const bare = rules.crawler(tinker, content.rules, "", state.kit, state.ranks);
+    if (!bare) throw new BadRequest("put a weapon in your hands first");
+    // A guild's buildings and the Tinker's own keepsakes count down here too (work order 058).
+    const fighter = rules.withGifts(bare, await giftsFor(tx, content, tinkerId));
     const [roll, rng] = rules.nextRandom(tinker.rng);
     const done = rules.crawl(state, fighter, content.rules, terms, Math.floor(roll * 4_294_967_296), now);
     return { state: done.state, run: done.run, event: done.event, rng };

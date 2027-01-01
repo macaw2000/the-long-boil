@@ -1,0 +1,39 @@
+{
+  "schema": "tuning.trials/1",
+  "id": "tuning.global.trials",
+  "revision": 1,
+  "lock_days": 4,
+  "draw": { "skilling": 2, "combat": 1 },
+  "top_tier": 50,
+  "skilling": { "score_per_tier": 2, "helper_share": 0.1 },
+  "combat": { "seats": 5, "rooms_per_tier": 3, "levels_per_tier": 2, "strength": 0.75, "helper_share": 0.8, "lean_weight": 3 },
+  "tokens": { "tiers_per_token": 3, "most_a_trial": 5, "new_best": 1, "idle_share": 0.5 },
+  "works": [
+    { "skill": "prospecting", "name": "The Deep Seam", "line": "One shift at the seam, and the guild's best pick goes first." },
+    { "skill": "scavenging", "name": "The Long Sweep", "line": "Every gutter on the deck, end to end, before the bell." },
+    { "skill": "smithing", "name": "The Night Pour", "line": "The furnace is lit once. Pour until the iron runs out." },
+    { "skill": "tinkering", "name": "The Stopped Clock", "line": "A hundred small wheels, and not one of them where it should be." },
+    { "skill": "tailoring", "name": "The Regiment's Coats", "line": "They march in the morning, and the sleeves are not on." },
+    { "skill": "cooking", "name": "The Dock Breakfast", "line": "Every shift on the docks comes off hungry at once." }
+  ],
+  "fights": [
+    { "key": "bilge", "name": "The Bilge Run", "line": "Small teeth, and a great many of them.", "lean": ["nest", "biters"] },
+    { "key": "plate_shop", "name": "The Plate Shop", "line": "They have been at the boiler plate, and they are wearing it.", "lean": ["plated", "brute"] },
+    { "key": "coal_stair", "name": "The Coal Stair", "line": "Quick ones on the steps, and something slow at the top.", "lean": ["biters", "brute"] },
+    { "key": "scrap_loft", "name": "The Scrap Loft", "line": "A nest in every corner, and plate on whatever guards it.", "lean": ["nest", "plated"] }
+  ],
+  "buildings": [
+    { "key": "drill_yard", "name": "The Drill Yard", "gives": "damage", "line": "Somewhere to practise hitting things." },
+    { "key": "mess_hall", "name": "The Mess Hall", "gives": "health", "line": "A hot meal before a hard day." },
+    { "key": "pattern_room", "name": "The Pattern Room", "gives": "skilling", "line": "Every good job the guild has done, drawn out and pinned up." }
+  ],
+  "keepsakes": [
+    { "key": "brass_knuckle", "name": "Brass Knuckle", "gives": "damage", "line": "Worn smooth by somebody before you." },
+    { "key": "dented_flask", "name": "Dented Flask", "gives": "health", "line": "It stopped something once. It might again." },
+    { "key": "foremans_rule", "name": "Foreman's Rule", "gives": "skilling", "line": "Twelve inches, near enough." }
+  ],
+  "percent_a_level": 1,
+  "building_costs": [12, 24, 36, 48, 60, 72, 84, 96, 108, 120],
+  "keepsake_costs": [3, 6, 9, 12, 15, 18, 21, 24, 27, 30],
+  "derivation": "Work order 058, built 1 January 2027. In scripts/sim/trials.mjs (120 weeks a figure): alone with a starting kit, combat level 6 climbs to tier 5, 12 to 10, 20 to 15 and 30 to 20; two of level 6 reach 8, five of level 20 reach 22. One more member, of any level, never lowers the average tier, with foes' health at 0.8 of each helper's strength. Costs: a guild of five at level 20 earns about 48 points a week, so the first level of a building in its first week and all thirty in 42; a member about 13 tokens a week, so all thirty ranks in 39 weeks on trials alone."
+}

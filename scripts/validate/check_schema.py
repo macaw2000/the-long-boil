@@ -43,7 +43,9 @@
   (GDD section 8).
 - The abilities (tuning.abilities/*) are the one file
   content/tuning/abilities.json and the Crawlways (tuning.crawlways/*) the one
-  file content/tuning/crawlways.json (work orders 056 and 057).
+  file content/tuning/crawlways.json (work orders 056 and 057). The Guild
+  Trials (tuning.trials/*) are the one file content/tuning/trials.json
+  (work order 058).
 - The Tinker's looks (looks/*) are the one file content/looks/looks.json, and
   that file declares looks/* (work order 042).
 
@@ -94,6 +96,7 @@ SCHEMA_AT_PATH = (
     ("tuning.cog_shop/", "content/tuning/cog-shop.json"),
     ("tuning.abilities/", "content/tuning/abilities.json"),
     ("tuning.crawlways/", "content/tuning/crawlways.json"),
+    ("tuning.trials/", "content/tuning/trials.json"),
     ("looks/", "content/looks/looks.json"),
 )
 

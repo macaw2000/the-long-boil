@@ -8,6 +8,7 @@
 import * as rules from "@long-boil/rules";
 import type { GameContent } from "./content-loader.js";
 import { closeWeeks, joinWeek, readContracts, type ContractsView } from "./contracts.js";
+import { buyKeepsake, raiseBuilding, readTrials, runDueTrials, signUp, trialActivity, type TrialsView } from "./trials.js";
 import { withTransaction, type Db, type Tx } from "./db.js";
 import { adjustCrowns, appendEvents, setLastSeq, Shortfall, type LogEntry } from "./events.js";
 import { BadRequest, NotFound } from "./tinkers.js";
@@ -40,6 +41,8 @@ export interface GuildView {
     workshop: { level: number; into: number; cost: number | null };
     /** This week's Guild Contracts (work order 043). */
     contracts: ContractsView;
+    /** This week's Guild Trials (work order 058), or null without any. */
+    trials: TrialsView | null;
     /** Set while the leader has been away long enough to be replaced: who they are, and when this Tinker may claim. */
     claim: { leader: string; at: string } | null;
   } | null;
@@ -69,6 +72,8 @@ export type GuildActivityEntry = { at: string; tinker: { id: number; name: strin
   | { kind: "founded" | "joined" | "left" | "removed" | "notice" | "claimed" }
   | { kind: "renamed"; name: string }
   | { kind: "tier"; contract: string; tier: number }
+  /** A trial run: told of whoever did most, and how many went with them. */
+  | { kind: "trial"; trial: string; tier: number; others: number }
   | { kind: "rank"; rank: rules.GuildRank; by: string }
   | { kind: "level"; skill: string; level: number }
   | { kind: "boss"; monster: string }
@@ -84,7 +89,7 @@ const MILESTONE = 5;
  * renames and notices (logged with the guild's id), and, for members while in
  * the guild, every fifth level and each boss's first fall to them.
  */
-async function readActivity(tx: Tx, guildId: number): Promise<GuildActivityEntry[]> {
+async function readActivity(tx: Tx, content: GameContent, guildId: number): Promise<GuildActivityEntry[]> {
   const rows = (
     await tx.query(
       `(SELECT e.tinker_id, t.name, e.type, e.at, e.payload, b.name AS by_name
@@ -105,7 +110,7 @@ async function readActivity(tx: Tx, guildId: number): Promise<GuildActivityEntry
       [guildId, GUILD_ACTIVITY, MILESTONE, String(guildId)],
     )
   ).rows;
-  return rows.map((row): GuildActivityEntry => {
+  const entries = rows.map((row): GuildActivityEntry => {
     const base = { at: row.at.toISOString(), tinker: { id: Number(row.tinker_id), name: row.name as string } };
     const payload = row.payload;
     switch (row.type) {
@@ -130,6 +135,8 @@ async function readActivity(tx: Tx, guildId: number): Promise<GuildActivityEntry
         return { ...base, kind: "boss", monster: payload.monsterId };
     }
   });
+  const trials = (await trialActivity(tx, content, guildId, GUILD_ACTIVITY)).map((entry): GuildActivityEntry => ({ ...entry, kind: "trial" }));
+  return [...entries, ...trials].sort((a, b) => b.at.localeCompare(a.at)).slice(0, GUILD_ACTIVITY);
 }
 
 /** Membership changes, for the live connection to pass on (guild chat follows membership). */
@@ -283,12 +290,13 @@ async function readView(tx: Tx, content: GameContent, tinkerId: number, now: num
       notice: row.notice ? { text: row.notice, by: row.notice_name, at: row.notice_at.toISOString() } : null,
       rank: mine.rank,
       members: views,
-      activity: await readActivity(tx, mine.guildId),
+      activity: await readActivity(tx, content, mine.guildId),
       requests,
       recruiting: recruitingOf(row),
       maxMembers: rules.guildPlaces(Number(row.workshop_points)),
       workshop: rules.workshopAt(Number(row.workshop_points)),
       contracts: await readContracts(tx, content, mine.guildId, tinkerId, now),
+      trials: await readTrials(tx, content, mine.guildId, tinkerId, now),
       claim: await claimOn(tx, mine.guildId, tinkerId, now).then((claim) => claim && { leader: claim.leader, at: new Date(claim.at).toISOString() }),
     };
   }
@@ -330,15 +338,16 @@ async function guildOp(
   try {
     // In a transaction of its own (contracts.ts), before this one locks anything; first, so one who is leaving is paid.
     await closeWeeks(db, tinkerId, now);
+    const ran = await runDueTrials(db, content, tinkerId, now);
     return await withTransaction(db, async (tx) => {
-      const touched = new Set<number>();
+      const touched = new Set<number>(ran);
       await formCharters(tx, content, now, touched);
       await step(tx, touched);
       touched.delete(tinkerId);
       return { view: await readView(tx, content, tinkerId, now), touched: [...touched] };
     });
   } catch (error) {
-    if (error instanceof rules.GuildRefusal) throw new BadRequest(error.message);
+    if (error instanceof rules.GuildRefusal || error instanceof rules.TrialRefusal) throw new BadRequest(error.message);
     if (error instanceof Shortfall) throw new BadRequest(error.message);
     if ((error as { code?: string }).code === "23505") throw new BadRequest("that name is taken, or this account is already in a guild");
     throw error;
@@ -354,6 +363,30 @@ async function actorIn(tx: Tx, tinkerId: number, act: rules.GuildAct): Promise<{
 
 export function readGuild(db: Db, content: GameContent, tinkerId: number, now: number) {
   return guildOp(db, content, tinkerId, now, async () => undefined);
+}
+
+/** Signs up for this week's trials, or takes the name off with neither chosen. */
+export function signForTrials(db: Db, content: GameContent, tinkerId: number, choice: { skilling: string | null; combat: boolean }, now: number) {
+  return guildOp(db, content, tinkerId, now, async (tx, touched) => {
+    const mine = await membership(tx, tinkerId);
+    if (!mine) throw new rules.GuildRefusal("you are not in a guild");
+    await signUp(tx, content, mine.guildId, tinkerId, choice, now);
+    await touchMembers(tx, mine.guildId, touched);
+  });
+}
+
+/** The leader or an officer raises one of the guild's buildings. */
+export function raiseTrialBuilding(db: Db, content: GameContent, tinkerId: number, key: string, now: number) {
+  return guildOp(db, content, tinkerId, now, async (tx, touched) => {
+    const { guildId } = await actorIn(tx, tinkerId, "build");
+    const guild = await lockGuild(tx, guildId);
+    await raiseBuilding(tx, content, guild as Parameters<typeof raiseBuilding>[2], key);
+    await touchMembers(tx, guildId, touched);
+  });
+}
+
+export function buyTrialKeepsake(db: Db, content: GameContent, tinkerId: number, key: string, now: number) {
+  return guildOp(db, content, tinkerId, now, (tx) => buyKeepsake(tx, content, tinkerId, key, now));
 }
 
 export function foundGuild(db: Db, content: GameContent, tinkerId: number, name: string, now: number) {

@@ -14,6 +14,7 @@ import { duration, titleCase } from "./format";
 import { MonsterPicture, SkillIcon } from "./SkillView";
 import { UiIcon } from "./Sprite";
 import { colors, ui } from "./theme";
+import { Trials } from "./Trials";
 
 const RANKS: Record<GuildRank, string> = { leader: "Leader", officer: "Officer", member: "Member" };
 
@@ -72,6 +73,14 @@ export function ActivityLine({ entry, content, onInspect }: { entry: GuildActivi
       line = (
         <>
           {who} carried {contractName(entry.contract)} past mark <Text style={{ color: colors.verdigris, fontWeight: "700" }}>{entry.tier}</Text>
+        </>
+      );
+      break;
+    case "trial":
+      line = (
+        <>
+          {who}
+          {entry.others ? ` and ${entry.others} ${entry.others === 1 ? "other" : "others"}` : ""} took {entry.trial} to tier <Text style={{ color: colors.verdigris, fontWeight: "700" }}>{entry.tier}</Text>
         </>
       );
       break;
@@ -181,6 +190,17 @@ export function Guild({
           </View>
           {guild.members.length === 1 && <Text style={ui.muted}>Just you so far. Type /invite and a name in chat, or tap a name there.</Text>}
         </View>
+
+        {guild.trials && (
+          <Trials
+            view={guild.trials}
+            tokens={guild.contracts.tokens}
+            rank={guild.rank}
+            onSign={(choice) => act(api.signForTrials(tinkerId, choice))}
+            onBuild={(key) => act(api.raiseBuilding(tinkerId, key))}
+            onKeepsake={(key) => act(api.buyKeepsake(tinkerId, key))}
+          />
+        )}
 
         <Contracts view={guild.contracts} workshop={guild.workshop} places={guild.maxMembers} />
 

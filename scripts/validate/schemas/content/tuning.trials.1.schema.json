@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tuning.trials/1",
+  "title": "Guild Trials, version 1",
+  "description": "The one file content/tuning/trials.json: the week's draw, tiers, pay, buildings and keepsakes (work order 058). A skilling tier takes 'score_per_tier' of the best signer's level and tool speed, plus 'helper_share' of each other signer's. Tier n of a fight is set for combat level n times 'levels_per_tier'. 'derivation' is free text no check reads.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "lock_days",
+    "draw",
+    "top_tier",
+    "skilling",
+    "combat",
+    "tokens",
+    "works",
+    "fights",
+    "buildings",
+    "keepsakes",
+    "percent_a_level",
+    "building_costs",
+    "keepsake_costs"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tuning.trials/1"
+    },
+    "id": {
+      "const": "tuning.global.trials"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "lock_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6
+    },
+    "draw": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "skilling",
+        "combat"
+      ],
+      "properties": {
+        "skilling": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "combat": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "top_tier": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "skilling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "score_per_tier",
+        "helper_share"
+      ],
+      "properties": {
+        "score_per_tier": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "helper_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "combat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seats",
+        "rooms_per_tier",
+        "levels_per_tier",
+        "strength",
+        "helper_share",
+        "lean_weight"
+      ],
+      "properties": {
+        "seats": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "rooms_per_tier": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "levels_per_tier": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "strength": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "helper_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "lean_weight": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "tokens": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tiers_per_token",
+        "most_a_trial",
+        "new_best",
+        "idle_share"
+      ],
+      "properties": {
+        "tiers_per_token": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "most_a_trial": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "new_best": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "idle_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "works": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "skill",
+          "name",
+          "line"
+        ],
+        "properties": {
+          "skill": {
+            "type": "string",
+            "pattern": "^[a-z][a-z_]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "line": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          }
+        }
+      }
+    },
+    "fights": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "name",
+          "line",
+          "lean"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z_]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "line": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "lean": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "brute",
+                "nest",
+                "plated",
+                "biters"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "buildings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "name",
+          "gives",
+          "line"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z_]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "gives": {
+            "enum": [
+              "damage",
+              "health",
+              "skilling"
+            ]
+          },
+          "line": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          }
+        }
+      }
+    },
+    "keepsakes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "name",
+          "gives",
+          "line"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z_]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "gives": {
+            "enum": [
+              "damage",
+              "health",
+              "skilling"
+            ]
+          },
+          "line": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          }
+        }
+      }
+    },
+    "percent_a_level": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "building_costs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "keepsake_costs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "derivation": {
+      "type": "string"
+    }
+  }
+}

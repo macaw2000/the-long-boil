@@ -38,7 +38,7 @@ export function claimAfter(place: number): number {
 }
 
 export type GuildRank = "leader" | "officer" | "member";
-export type GuildAct = "invite" | "accept" | "promote" | "remove" | "hand_on" | "disband" | "rename" | "notice" | "recruit";
+export type GuildAct = "invite" | "accept" | "promote" | "remove" | "hand_on" | "disband" | "rename" | "notice" | "recruit" | "build";
 
 export class GuildRefusal extends Error {}
 
@@ -54,10 +54,10 @@ export function cleanGuildName(raw: string): string {
   return raw.trim().replace(/\s+/g, " ");
 }
 
-/** What each rank may do. The leader does everything; officers bring people in, remove members and keep the notice board. */
+/** What each rank may do. The leader does everything; officers bring people in, remove members, keep the notice board and raise buildings. */
 export function mayAct(rank: GuildRank, act: GuildAct): boolean {
   if (rank === "leader") return true;
-  if (rank === "officer") return act === "invite" || act === "accept" || act === "notice" || act === "remove";
+  if (rank === "officer") return act === "invite" || act === "accept" || act === "notice" || act === "remove" || act === "build";
   return false;
 }
 

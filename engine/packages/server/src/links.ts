@@ -172,7 +172,7 @@ export async function link(
 
       await tx.query("UPDATE tinkers SET account_id = $1 WHERE account_id = $2", [keptId, enteringId]);
       await tx.query("UPDATE guild_members SET account_id = $1 WHERE account_id = $2", [keptId, enteringId]);
-      // A week's contract share and token payment are one per account: where the kept account already has its own, the other's stays behind as history.
+      // A week's contract share, token payments and trial sign-up are one per account: where the kept account already has its own, the other's stays behind as history.
       await tx.query(
         `UPDATE guild_week_members m SET account_id = $1 WHERE account_id = $2
            AND NOT EXISTS (SELECT 1 FROM guild_week_members k WHERE k.guild_id = m.guild_id AND k.week = m.week AND k.account_id = $1)`,
@@ -180,7 +180,12 @@ export async function link(
       );
       await tx.query(
         `UPDATE guild_token_payments p SET account_id = $1 WHERE account_id = $2
-           AND NOT EXISTS (SELECT 1 FROM guild_token_payments k WHERE k.week = p.week AND k.account_id = $1)`,
+           AND NOT EXISTS (SELECT 1 FROM guild_token_payments k WHERE k.week = p.week AND k.source = p.source AND k.account_id = $1)`,
+        [keptId, enteringId],
+      );
+      await tx.query(
+        `UPDATE guild_trial_signups s SET account_id = $1 WHERE account_id = $2
+           AND NOT EXISTS (SELECT 1 FROM guild_trial_signups k WHERE k.week = s.week AND k.account_id = $1)`,
         [keptId, enteringId],
       );
       // The Collectors' weekly cap is per account: what both sold this week counts against the one.

@@ -1,7 +1,7 @@
 # Work order 058: Guild Trials
 
 **Agents:** `draftsman` for the pool, tiers and costs; `assayer` on tokens; the lead session for the rules, server and client; `toolwright` for schema and checks; `scrivener` for the trials' lines; `inspector`; `educator`.
-**Status:** proposed (31 December 2026). Not started.
+**Status:** built (1 January 2027): the draw, sign-ups and snapshots, Friday's run, pay, three buildings and three keepsakes, and the Guild tab's screen. `node scripts/sim/trials.mjs` gives the tables; the figures are in `content/tuning/trials.json`. Still to come: the replay of a fight (057's playback is not built either; the card says what each member did), and a message in guild chat (chat has no speaker but a Tinker, so Recent activity tells of it). The names and lines are the lead session's, not the `scrivener`'s. Not yet seen by the `inspector` or the `educator`.
 **Blocks:** nothing. Needs 056. Extends 043, which left out "fights the guild makes together, trials on a schedule, and buffs".
 
 ## Why this one

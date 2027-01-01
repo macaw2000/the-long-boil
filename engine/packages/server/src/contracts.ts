@@ -129,13 +129,13 @@ export async function countGuildWork(tx: Tx, content: GameContent, tinkerId: num
 /** Puts payments due into a Tinker's hands; the Tinker's row is already locked. */
 export async function collectTokens(tx: Tx, tinkerId: number, now: number): Promise<LogEntry[]> {
   const due = (
-    await tx.query("UPDATE guild_token_payments SET collected = true WHERE tinker_id = $1 AND NOT collected RETURNING guild_id, week, tokens", [tinkerId])
+    await tx.query("UPDATE guild_token_payments SET collected = true WHERE tinker_id = $1 AND NOT collected RETURNING guild_id, week, tokens, source", [tinkerId])
   ).rows;
   if (!due.length) return [];
   const tokens = due.reduce((sum, row) => sum + Number(row.tokens), 0);
   await tx.query("UPDATE tinkers SET guild_tokens = guild_tokens + $2 WHERE id = $1", [tinkerId, tokens]);
   // Not a `guild` payload key: this is the Tinker's own business, not the guild's activity.
-  return due.map((row) => ({ type: "guild_tokens_paid", at: now, payload: { fromGuild: Number(row.guild_id), week: row.week.toISOString(), tokens: Number(row.tokens) } }));
+  return due.map((row) => ({ type: "guild_tokens_paid", at: now, payload: { fromGuild: Number(row.guild_id), week: row.week.toISOString(), tokens: Number(row.tokens), source: row.source } }));
 }
 
 /** Closes a Tinker's guild's weeks whose time is up: pays its members and its Workshop, once. */
