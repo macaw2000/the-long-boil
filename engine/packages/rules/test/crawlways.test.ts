@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   COMBAT_STYLES,
+  atRank,
+  buyRank,
   checkKit,
   combatant,
   contractWeek,
@@ -191,6 +193,34 @@ describe("the Crawlways", () => {
     const later = crawl(second.state, fighter, content, terms, 11, now + 7 * 24 * HOUR);
     expect(later.run.from).toBe(1);
     expect(later.run.tokens).toBe(upTo(0, later.run.to) + upTo(second.state.deepest, later.run.to));
+  });
+
+  it("sell ranks for tokens, dearer each time, five to an ability", () => {
+    let state = { ...climbing, tokens: 85 };
+    for (const cost of [8, 12, 16, 20, 24]) {
+      const before = state.tokens;
+      ({ state } = buyRank(state, "sweep", 5, terms, now));
+      expect(before - state.tokens).toBe(cost);
+    }
+    expect(state.ranks).toEqual({ sweep: 5 });
+    expect(() => buyRank({ ...state, tokens: 999 }, "sweep", 5, terms, now)).toThrow(/as good as it gets/);
+    expect(() => buyRank(state, "haymaker", 5, terms, now)).toThrow(/costs 8 Lamp Tokens, and you have 5/);
+    expect(() => buyRank({ ...state, tokens: 99 }, "rivet", 11, terms, now)).toThrow(/combat level 12/);
+    expect(() => buyRank({ ...state, tokens: 99 }, "nonsense" as AbilityKey, 50, terms, now)).toThrow(/no such/);
+  });
+
+  it("make every ability better with each rank, and a ranked kit go further", () => {
+    for (const ability of terms.fight.abilities) {
+      const top = atRank(ability, 5);
+      expect(atRank(ability, 0)).toEqual(ability);
+      for (const figure of Object.keys(ability.rank) as (keyof typeof ability.rank)[]) {
+        if (figure === "taken") expect(top.taken!).toBeLessThan(ability.taken!);
+        else expect(top[figure]!).toBeGreaterThan(ability[figure]!);
+      }
+    }
+    const plain = hero(20, kit(["sweep", "rivet"], "brace"));
+    const rooms: FoeKind[] = ["brute", "nest", "plated", "biters", "brute"];
+    expect(rate({ ...plain, ranks: { sweep: 5, rivet: 5, brace: 5 } }, rooms, 15)).toBeGreaterThan(rate(plain, rooms, 15) + 0.1);
   });
 
   it("say what ended a run", () => {

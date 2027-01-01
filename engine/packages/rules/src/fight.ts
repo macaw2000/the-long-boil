@@ -29,6 +29,17 @@ export interface Ability {
   lasts_s?: number;
   /** Patch Up: the share of full health given back. */
   heals?: number;
+  /** What each rank adds to the figures above. */
+  rank: Partial<Record<"swing" | "bleed" | "taken" | "heals", number>>;
+}
+
+export type Ranks = Partial<Record<AbilityKey, number>>;
+
+/** An ability as it works at a rank. */
+export function atRank(ability: Ability, rank: number): Ability {
+  const better = { ...ability };
+  for (const [figure, add] of Object.entries(ability.rank) as [keyof Ability["rank"], number][]) better[figure] = (ability[figure] ?? 0) + add * rank;
+  return better;
 }
 
 /** A kind of foe: how many, and how each compares with the reference Tinker of the floor's level. */
@@ -52,6 +63,8 @@ export interface FoeTerms {
 
 export interface FightTerms {
   abilities: Ability[];
+  /** What each rank costs in Lamp Tokens, first to last. */
+  rank_costs: number[];
   foes: FoeTerms[];
   hit_chance: number;
   dial: { min: number; max: number; usual: number };
@@ -76,6 +89,7 @@ export interface Combatant {
   /** The share of a hit that lands through armour. */
   taken: number;
   kit: Kit;
+  ranks: Ranks;
 }
 
 export interface Foe {
@@ -117,7 +131,7 @@ const ROUNDS_A_ROOM = 200;
 
 export const EMPTY_KIT: Kit = { attacks: [], guard: null, dial: 60 };
 
-export function combatant(name: string, level: number, fighter: Fighter, c: CombatConstants, kit: Kit): Combatant {
+export function combatant(name: string, level: number, fighter: Fighter, c: CombatConstants, kit: Kit, ranks: Ranks = {}): Combatant {
   return {
     name,
     level,
@@ -128,6 +142,7 @@ export function combatant(name: string, level: number, fighter: Fighter, c: Comb
     crit: critChance(c, fighter),
     taken: damageTaken(c, fighter),
     kit,
+    ranks,
   };
 }
 
@@ -142,8 +157,7 @@ export function runFight(c: CombatConstants, terms: FightTerms, fighters: readon
     return value;
   };
   const step = c.PLAYER_ATTACK_INTERVAL_S!;
-  const ability = new Map(terms.abilities.map((entry) => [entry.key, entry]));
-  const party = fighters.map((fighter) => ({ ...fighter, left: fighter.hp, braced: -1, ready: {} as Partial<Record<AbilityKey, number>> }));
+  const party = fighters.map((fighter) => ({ ...fighter, left: fighter.hp, braced: -1, ability: new Map(terms.abilities.map((entry) => [entry.key, atRank(entry, fighter.ranks[entry.key] ?? 0)])), ready: {} as Partial<Record<AbilityKey, number>> }));
   const result: FightResult = { won: false, rooms: 0, rounds: 0, health: [], after: [], left: [], did: fighters.map(() => ({})), took: {}, log: [] };
   const standing = () => party.some((fighter) => fighter.left > 0);
   let now = 0;
@@ -172,7 +186,7 @@ export function runFight(c: CombatConstants, terms: FightTerms, fighters: readon
         else if (ready("haymaker") && target.left > 1.2 * mean) key = "haymaker";
         else if (ready("vent")) key = "vent";
         else if (ready("brace")) key = "brace";
-        const used = key ? ability.get(key) : undefined;
+        const used = key ? fighter.ability.get(key) : undefined;
         if (key && used) fighter.ready[key] = now + used.every_s;
 
         const strike = (foe: (typeof foes)[number], share: number) => {
@@ -226,7 +240,7 @@ export function runFight(c: CombatConstants, terms: FightTerms, fighters: readon
         if (up.length === 0) break;
         const target = up.length === 1 ? up[0]! : up[Math.floor(random() * up.length)]!;
         if (random() >= terms.hit_chance) continue;
-        const braced = now <= target.braced ? (ability.get("brace")?.taken ?? 1) : 1;
+        const braced = now <= target.braced ? (target.ability.get("brace")?.taken ?? 1) : 1;
         const hurt = random() * foe.top * target.taken * braced;
         target.left -= hurt;
         result.took[foe.kind] = (result.took[foe.kind] ?? 0) + hurt;

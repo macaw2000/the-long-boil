@@ -27345,15 +27345,15 @@
       "type": "tuning",
       "path": "content/tuning/abilities.json",
       "pointer": null,
-      "revision": 1,
-      "work_order": "docs/work-orders/056-a-kit-to-fight-with.md",
+      "revision": 2,
+      "work_order": "docs/work-orders/057-the-crawlways.md",
       "status": "validated",
       "drafted_by": "claude",
       "model": "claude-opus-5-6",
       "patch": null,
       "validators": {
         "result": "pass",
-        "run": "2027-01-01T01:29:19Z",
+        "run": "2027-01-01T02:25:46Z",
         "checks": [
           "fixtures",
           "schema",
@@ -27404,6 +27404,16 @@
         },
         {
           "at": "2027-01-01T01:29:19Z",
+          "status": "validated",
+          "by": "validators"
+        },
+        {
+          "at": "2027-01-01T02:25:45Z",
+          "status": "drafted",
+          "by": "claude"
+        },
+        {
+          "at": "2027-01-01T02:25:46Z",
           "status": "validated",
           "by": "validators"
         }

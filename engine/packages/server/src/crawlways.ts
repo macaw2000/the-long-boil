@@ -31,6 +31,9 @@ export interface CrawlView {
   tokens: number;
   kit: rules.Kit;
   abilities: rules.Ability[];
+  /** Ranks bought, and what each rank costs, first to last. */
+  ranks: rules.Ranks;
+  rankCosts: number[];
   foes: Pick<rules.FoeTerms, "kind" | "name" | "monster" | "line" | "advice" | "answers" | "count">[];
   dial: { min: number; max: number };
 }
@@ -61,6 +64,8 @@ function crawlView(terms: rules.CrawlTerms, state: rules.CrawlState, level: numb
     tokens: state.tokens,
     kit: state.kit,
     abilities: terms.fight.abilities,
+    ranks: state.ranks,
+    rankCosts: terms.fight.rank_costs,
     foes: terms.fight.foes.map(({ kind, name, monster, line, advice, answers, count }) => ({ kind, name, monster, line, advice, answers, count })),
     dial: { min: terms.fight.dial.min, max: terms.fight.dial.max },
   };
@@ -114,9 +119,14 @@ export function setKit(db: Db, content: GameContent, tinkerId: number, kit: rule
   });
 }
 
+/** Buys an ability's next rank from the lamp-seller. */
+export function buyRank(db: Db, content: GameContent, tinkerId: number, ability: string, now: number): Promise<CrawlOutcome> {
+  return crawlOp(db, content, tinkerId, now, async (state, tinker, terms) => rules.buyRank(state, ability as rules.AbilityKey, rules.combatLevel(tinker.skillXp, content.rules), terms, now));
+}
+
 export function runCrawl(db: Db, content: GameContent, tinkerId: number, now: number): Promise<CrawlOutcome> {
   return crawlOp(db, content, tinkerId, now, async (state, tinker, terms) => {
-    const fighter = rules.crawler(tinker, content.rules, "", state.kit);
+    const fighter = rules.crawler(tinker, content.rules, "", state.kit, state.ranks);
     if (!fighter) throw new BadRequest("put a weapon in your hands first");
     const [roll, rng] = rules.nextRandom(tinker.rng);
     const done = rules.crawl(state, fighter, content.rules, terms, Math.floor(roll * 4_294_967_296), now);

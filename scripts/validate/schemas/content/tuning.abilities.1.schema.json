@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "tuning.abilities/1",
   "title": "Abilities and foe kinds, version 1",
-  "description": "The one file content/tuning/abilities.json: the kit's abilities and the kinds of foe it is set against (work order 056). 'every_s' is a cooldown in seconds, 'swing', 'bleed', 'taken' and 'heals' are shares of a swing, a mean swing, a hit and full health. A foe's 'hp' is in the reference Tinker's mean swings, 'hit' the mean share of their health a hit takes, 'plate' the share of a swing turned aside, 'monster' the sprite it is drawn with, and 'answers' the abilities that suit it, best first. 'derivation' is free text no check reads.",
+  "description": "The one file content/tuning/abilities.json: the kit's abilities and the kinds of foe it is set against (work order 056). 'every_s' is a cooldown in seconds, 'swing', 'bleed', 'taken' and 'heals' are shares of a swing, a mean swing, a hit and full health. A foe's 'hp' is in the reference Tinker's mean swings, 'hit' the mean share of their health a hit takes, 'plate' the share of a swing turned aside, 'monster' the sprite it is drawn with, and 'answers' the abilities that suit it, best first. 'rank_costs' is what each rank costs in Lamp Tokens, first to last, and an ability's 'rank' what each rank adds to its figures (work order 057). 'derivation' is free text no check reads.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -11,7 +11,8 @@
     "abilities",
     "foes",
     "hit_chance",
-    "dial"
+    "dial",
+    "rank_costs"
   ],
   "properties": {
     "schema": {
@@ -36,7 +37,8 @@
           "slot",
           "line",
           "every_s",
-          "combat_level"
+          "combat_level",
+          "rank"
         ],
         "properties": {
           "key": {
@@ -100,6 +102,25 @@
             "type": "number",
             "exclusiveMinimum": 0,
             "maximum": 1
+          },
+          "rank": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "swing": {
+                "type": "number"
+              },
+              "bleed": {
+                "type": "number"
+              },
+              "taken": {
+                "type": "number"
+              },
+              "heals": {
+                "type": "number"
+              }
+            }
           }
         }
       }
@@ -224,6 +245,15 @@
     },
     "derivation": {
       "type": "string"
+    },
+    "rank_costs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
     }
   }
 }

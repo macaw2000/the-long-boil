@@ -17,7 +17,7 @@ import { Unauthorized, tokenOf, type Auth } from "./auth.js";
 import { guildActivity, mutedAccounts, recentChat, say, setMute, whisperInbox, whisperTo } from "./chat.js";
 import type { GameContent } from "./content-loader.js";
 import type { Db } from "./db.js";
-import { readCrawl, runCrawl, setKit } from "./crawlways.js";
+import { buyRank, readCrawl, runCrawl, setKit } from "./crawlways.js";
 import { chooseSeal, discardOffer, readDesk, turnIn } from "./work_orders.js";
 import {
   acceptApplication,
@@ -619,7 +619,7 @@ export function buildApi({
   app.get<{ Params: { id: string }; Querystring: { text?: string } }>("/tinkers/:id/named", async (request) => named(db, request.query.text ?? ""));
 
   app.get<{ Params: { id: string; board: string } }>("/tinkers/:id/leaderboards/:board", async (request) =>
-    leaderboard(db, content, Number(request.params.id), request.params.board),
+    leaderboard(db, content, Number(request.params.id), request.params.board, now()),
   );
 
   app.post<{ Params: { id: string }; Body: { kind: "storylet" | "letter"; scene: string; option: number } }>(
@@ -794,6 +794,10 @@ export function buildApi({
     async (request) => setKit(db, content, Number(request.params.id), request.body, now()),
   );
   app.post<{ Params: { id: string } }>("/tinkers/:id/crawl", async (request) => runCrawl(db, content, Number(request.params.id), now()));
+
+  app.post<{ Params: { id: string; ability: string } }>("/tinkers/:id/crawl/ranks/:ability", async (request) =>
+    buyRank(db, content, Number(request.params.id), request.params.ability, now()),
+  );
 
   // Guilds (milestone 10). Every change tells the other Tinkers it touched, so their screens and guild chat follow.
   const guildDone = (id: number, outcome: GuildOutcome) => {

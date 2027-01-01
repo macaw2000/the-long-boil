@@ -15,8 +15,8 @@ import { BadRequest } from "./tinkers.js";
 /** How many rows a board shows; the caller's own row comes too when it is lower. */
 export const BOARD_SIZE = 100;
 
-/** Every board the server can answer: total level, net worth, guilds, then each of the GDD's sixteen skills. */
-export const BOARDS = ["total", "net_worth", "guilds", ...rules.GDD_SKILLS] as const;
+/** Every board the server can answer: total level, net worth, guilds, the week's Crawlways for everyone and for the caller's guild (work order 057), then each of the GDD's sixteen skills. */
+export const BOARDS = ["total", "net_worth", "guilds", "crawlways", "crawlways_guild", ...rules.GDD_SKILLS] as const;
 export type Board = (typeof BOARDS)[number];
 
 /**
@@ -25,7 +25,7 @@ export type Board = (typeof BOARDS)[number];
  */
 export function shownBoards(content: GameContent): Board[] {
   const trained = new Set([...content.rules.actions.values()].map((action) => action.skill));
-  return BOARDS.filter((board) => !(rules.GDD_SKILLS as readonly string[]).includes(board) || trained.has(board));
+  return BOARDS.filter((board) => (!board.startsWith("crawlways") || content.rules.crawlways !== null)).filter((board) => !(rules.GDD_SKILLS as readonly string[]).includes(board) || trained.has(board));
 }
 
 export interface BoardRow {
@@ -33,9 +33,9 @@ export interface BoardRow {
   /** A Tinker's id, or a guild's on the guild board. */
   id: number;
   name: string;
-  /** Total level, a skill's level, Crowns of net worth, or a guild's members' total levels. */
+  /** Total level, a skill's level, Crowns of net worth, the week's deepest floor, or a guild's members' total levels. */
   value: number;
-  /** XP on the level boards, members on the guild board, nothing on net worth. */
+  /** XP on the level boards, members on the guild board, the deepest floor ever on the Crawlways', nothing on net worth. */
   detail: number | null;
   /** The caller's Tinker, or the caller's guild. */
   you: boolean;
@@ -163,19 +163,41 @@ async function guildBoard(db: Db, content: GameContent): Promise<Entry[]> {
   return [...guilds.values()];
 }
 
+/** The deepest floor each Tinker has cleared since Monday, first to get there first; with a guild, its members only. */
+async function crawlBoard(db: Db, now: number, guild: number | null | "everyone"): Promise<Entry[]> {
+  if (guild === null) return [];
+  const rows = (
+    await db.query(
+      `SELECT t.id, t.name, t.crawl FROM tinkers t JOIN accounts a ON a.id = t.account_id LEFT JOIN guild_members m ON m.tinker_id = t.id
+       WHERE ${SHOWN} AND (t.crawl->>'week')::bigint = $1 AND (t.crawl->>'best')::int > 0 AND ($2::bigint IS NULL OR m.guild_id = $2)`,
+      [rules.contractWeek(now), guild === "everyone" ? null : guild],
+    )
+  ).rows;
+  return rows.map((row) => {
+    const crawl = row.crawl as rules.CrawlState;
+    // Nothing recorded when floors cleared on the first day were reached, so those count as the latest.
+    return { id: Number(row.id), name: row.name, value: crawl.best, tie: -(crawl.bestAt ?? now), detail: crawl.deepest };
+  });
+}
+
 /** One board as this Tinker sees it: the top rows, and its own row or its guild's. */
-export async function leaderboard(db: Db, content: GameContent, tinkerId: number, board: string): Promise<LeaderboardView> {
+export async function leaderboard(db: Db, content: GameContent, tinkerId: number, board: string, now: number): Promise<LeaderboardView> {
   if (!(BOARDS as readonly string[]).includes(board)) throw new BadRequest(`there is no ${board} board`);
   if (!(await db.query("SELECT 1 FROM tinkers WHERE id = $1", [tinkerId])).rowCount) throw new NotFound(`no Tinker ${tinkerId}`);
   let entries: Entry[];
   let mine: number | null = tinkerId;
+  const ownGuild = async () => {
+    const own = (await db.query("SELECT guild_id FROM guild_members WHERE tinker_id = $1", [tinkerId])).rows[0];
+    return own ? Number(own.guild_id) : null;
+  };
   if (board === "total") entries = await totalBoard(db, content);
   else if (board === "net_worth") entries = await netWorthBoard(db, content);
   else if (board === "guilds") {
     entries = await guildBoard(db, content);
-    const own = (await db.query("SELECT guild_id FROM guild_members WHERE tinker_id = $1", [tinkerId])).rows[0];
-    mine = own ? Number(own.guild_id) : null;
-  } else entries = await skillBoard(db, content, board);
+    mine = await ownGuild();
+  } else if (board === "crawlways") entries = await crawlBoard(db, now, "everyone");
+  else if (board === "crawlways_guild") entries = await crawlBoard(db, now, await ownGuild());
+  else entries = await skillBoard(db, content, board);
   const rows = ranked(entries, mine);
   return { board: board as Board, boards: shownBoards(content), size: BOARD_SIZE, rows: rows.slice(0, BOARD_SIZE), you: rows.find((row) => row.you) ?? null };
 }

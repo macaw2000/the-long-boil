@@ -659,7 +659,7 @@ export function Workshop({ content, tinkerId, admin, onLeave }: { content: Conte
   const skillPlace = place.startsWith("skill:") ? place.slice("skill:".length) : null;
   const page =
     skillPlace === CRAWL ? (
-      <Crawlways tinkerId={tinkerId} now={now} onOutcome={apply} />
+      <Crawlways tinkerId={tinkerId} now={now} onOutcome={apply} onInspect={setInspecting} guild={Boolean(guildView?.guild)} />
     ) : skillPlace !== null ? (
       <SkillView
         key={skillPlace}

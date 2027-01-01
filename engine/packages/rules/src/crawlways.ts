@@ -7,7 +7,7 @@
 import { best, combatLevel, fighterFor, referencePieces } from "./combat.js";
 import type { Content } from "./content.js";
 import { contractWeek, CONTRACT_WEEK_MS, hash } from "./contracts.js";
-import { EMPTY_KIT, combatant, meanSwing, runFight, type Ability, type Combatant, type FightResult, type FightTerms, type Foe, type FoeKind, type FoeTerms, type Kit, type Room } from "./fight.js";
+import { EMPTY_KIT, combatant, meanSwing, runFight, type Ability, type Combatant, type FightResult, type FightTerms, type Foe, type FoeKind, type FoeTerms, type Kit, type AbilityKey, type Ranks, type Room } from "./fight.js";
 import type { TinkerState } from "./boiler.js";
 import { worn, wornPieces } from "./boiler.js";
 
@@ -40,7 +40,7 @@ export interface CrawlTerms {
 
 export function readCrawlways(abilities: any, file: any): CrawlTerms {
   return {
-    fight: { abilities: abilities.abilities as Ability[], foes: abilities.foes as FoeTerms[], hit_chance: abilities.hit_chance, dial: abilities.dial },
+    fight: { abilities: abilities.abilities as Ability[], rank_costs: abilities.rank_costs, foes: abilities.foes as FoeTerms[], hit_chance: abilities.hit_chance, dial: abilities.dial },
     opensAt: file.opens_at_combat_level,
     roomsPerFloor: file.rooms_per_floor,
     levelsPerFloor: file.levels_per_floor,
@@ -63,10 +63,14 @@ export interface CrawlState {
   week: number;
   /** The deepest floor cleared this week, and ever. */
   best: number;
+  /** When this week's best was reached: on the board, a tie goes to the earlier. */
+  bestAt: number | null;
   deepest: number;
   lessons: number;
   tokens: number;
   kit: Kit;
+  /** Ranks bought with tokens. */
+  ranks: Ranks;
 }
 
 export const newCrawl = (terms: CrawlTerms): CrawlState => ({
@@ -74,10 +78,12 @@ export const newCrawl = (terms: CrawlTerms): CrawlState => ({
   lampAt: null,
   week: 0,
   best: 0,
+  bestAt: null,
   deepest: 0,
   lessons: 0,
   tokens: 0,
   kit: { ...EMPTY_KIT, dial: terms.fight.dial.usual },
+  ranks: {},
 });
 
 /** Brings lamps and the week up to now. */
@@ -89,7 +95,7 @@ export function refreshCrawl(stored: Partial<CrawlState>, terms: CrawlTerms, now
     state.lampAt = state.lamps >= terms.lamps.held ? null : state.lampAt + every;
   }
   const week = contractWeek(now);
-  if (state.week !== week) Object.assign(state, { week, best: 0 });
+  if (state.week !== week) Object.assign(state, { week, best: 0, bestAt: null });
   return state;
 }
 
@@ -141,11 +147,11 @@ export function crawlFloor(content: Content, terms: CrawlTerms, kinds: readonly 
 }
 
 /** The Tinker as the Crawlways meet them, in what they wield and wear now. */
-export function crawler(state: TinkerState, content: Content, name: string, kit: Kit): Combatant | null {
+export function crawler(state: TinkerState, content: Content, name: string, kit: Kit, ranks: Ranks = {}): Combatant | null {
   const weapon = state.weapon ? content.weapons.get(state.weapon) : undefined;
   if (!weapon || (state.inventory[weapon.item] ?? 0) < 1) return null;
   const fighter = fighterFor(state.skillXp, weapon, content, worn(state, content), wornPieces(state, content));
-  return combatant(name, combatLevel(state.skillXp, content), fighter, content.combat, kit);
+  return combatant(name, combatLevel(state.skillXp, content), fighter, content.combat, kit, ranks);
 }
 
 /** The floor a run starts on. */
@@ -171,7 +177,8 @@ export interface FloorReport {
 
 export type CrawlEvent =
   | { type: "crawl_run"; at: number; week: number; from: number; to: number; tokens: number; kit: Kit; seed: number }
-  | { type: "crawl_lesson"; at: number; lesson: number; passed: boolean; tokens: number; kit: Kit; seed: number };
+  | { type: "crawl_lesson"; at: number; lesson: number; passed: boolean; tokens: number; kit: Kit; seed: number }
+  | { type: "crawl_rank"; at: number; ability: AbilityKey; rank: number; tokens: number };
 
 export interface CrawlRun {
   /** The lesson climbed, or null for the ladder. */
@@ -241,11 +248,27 @@ export function crawl(stored: CrawlState, fighter: Combatant, content: Content, 
     // A floor pays once a week, and once more the first time it is ever cleared.
     if (floor > state.best) tokens += floorTokens(terms, floor);
     if (floor > state.deepest) tokens += floorTokens(terms, floor);
-    state.best = Math.max(state.best, floor);
+    if (floor > state.best) Object.assign(state, { best: floor, bestAt: now });
     state.deepest = Math.max(state.deepest, floor);
   }
   state.tokens += tokens;
   return { state, run: { lesson: null, from, to, tokens, newBest: state.deepest > before, last }, event: { type: "crawl_run", at: now, week: state.week, from, to, tokens, kit, seed } };
+}
+
+/** Buys an ability's next rank with Lamp Tokens. */
+export function buyRank(stored: CrawlState, key: AbilityKey, level: number, terms: CrawlTerms, now: number): { state: CrawlState; event: CrawlEvent } {
+  const state = refreshCrawl(stored, terms, now);
+  const ability = terms.fight.abilities.find((entry) => entry.key === key);
+  if (!ability) throw new CrawlRefusal("there is no such ability");
+  if (level < ability.combat_level) throw new CrawlRefusal(`${ability.name} needs combat level ${ability.combat_level}`);
+  const rank = (state.ranks[key] ?? 0) + 1;
+  const cost = terms.fight.rank_costs[rank - 1];
+  if (cost === undefined) throw new CrawlRefusal(`${ability.name} is as good as it gets`);
+  if (state.tokens < cost) throw new CrawlRefusal(`that costs ${cost} Lamp Tokens, and you have ${state.tokens}`);
+  return {
+    state: { ...state, tokens: state.tokens - cost, ranks: { ...state.ranks, [key]: rank } },
+    event: { type: "crawl_rank", at: now, ability: key, rank, tokens: -cost },
+  };
 }
 
 export const crawlWeekEnds = (week: number) => week + CONTRACT_WEEK_MS;

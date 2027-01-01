@@ -1,7 +1,7 @@
 // The server's HTTP API, as the client sees it. The shapes mirror
 // packages/server/src/tinkers.ts and packages/rules/src/ledger.ts.
 
-import type { Ability, AbilityKey, CrawlRun, FoeKind, Kit } from "@long-boil/rules";
+import type { Ability, AbilityKey, CrawlRun, FoeKind, Kit, Ranks } from "@long-boil/rules";
 import { bearerToken } from "./auth";
 
 const BASE = process.env.EXPO_PUBLIC_API_URL ?? "http://127.0.0.1:3000";
@@ -365,6 +365,8 @@ export interface CrawlView {
   tokens: number;
   kit: Kit;
   abilities: Ability[];
+  ranks: Ranks;
+  rankCosts: number[];
   foes: { kind: FoeKind; name: string; monster: string; line: string; advice: string; answers: AbilityKey[]; count: number }[];
   dial: { min: number; max: number };
 }
@@ -541,7 +543,7 @@ export interface LeaderboardRow {
   id: number;
   name: string;
   value: number;
-  /** XP on the level boards, members on the guild board, nothing on net worth. */
+  /** XP on the level boards, members on the guild board, the deepest floor ever on the Crawlways', nothing on net worth. */
   detail: number | null;
   you: boolean;
 }
@@ -745,6 +747,7 @@ export const api = {
   payDebt: (id: number, debt: string) => request<StoryOutcome>("POST", `/tinkers/${id}/debts/${encodeURIComponent(debt)}`),
   crawl: (id: number) => request<CrawlOutcome>("GET", `/tinkers/${id}/crawl`),
   runCrawl: (id: number) => request<CrawlOutcome>("POST", `/tinkers/${id}/crawl`),
+  buyRank: (id: number, ability: AbilityKey) => request<CrawlOutcome>("POST", `/tinkers/${id}/crawl/ranks/${ability}`),
   setKit: (id: number, kit: Kit) => request<CrawlOutcome>("PUT", `/tinkers/${id}/crawl/kit`, kit),
   desk: (id: number) => request<DeskOutcome>("GET", `/tinkers/${id}/work-orders`),
   chooseSeal: (id: number, offer: number, order: string) => request<DeskOutcome>("POST", `/tinkers/${id}/work-orders/${offer}/choose`, { order }),

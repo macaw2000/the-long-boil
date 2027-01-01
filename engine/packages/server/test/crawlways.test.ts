@@ -2,6 +2,7 @@
 // database, long_boil_test, rebuilt from the migrations.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { contractWeek } from "@long-boil/rules";
 import { buildApi } from "../src/api.js";
 import { loadContent } from "../src/content-loader.js";
 import { connect, migrate } from "../src/db.js";
@@ -89,6 +90,44 @@ describe("the Crawlways", () => {
     await db.query("UPDATE tinkers SET crawl = $2 WHERE id = $1", [id, JSON.stringify({ lessons: 3, lamps: 1, lampAt: clock + 8 * HOUR })]);
     const answers = await Promise.all([call("POST", `/tinkers/${id}/crawl`), call("POST", `/tinkers/${id}/crawl`)]);
     expect(answers.map((answer) => answer.status).sort()).toEqual([200, 400]);
+  });
+
+  it("sell a rank once however many times it is asked for, and log it", async () => {
+    const id = await fighter("Eve", 20);
+    await db.query("UPDATE tinkers SET crawl = $2 WHERE id = $1", [id, JSON.stringify({ lessons: 3, tokens: 10 })]);
+    const answers = await Promise.all([call("POST", `/tinkers/${id}/crawl/ranks/sweep`), call("POST", `/tinkers/${id}/crawl/ranks/sweep`)]);
+    expect(answers.map((answer) => answer.status).sort()).toEqual([200, 400]);
+    expect((await call("GET", `/tinkers/${id}/crawl`)).body.crawl).toMatchObject({ tokens: 2, ranks: { sweep: 1 } });
+    expect((await db.query("SELECT payload FROM events WHERE tinker_id = $1 AND type = 'crawl_rank'", [id])).rows).toHaveLength(1);
+    expect((await call("POST", `/tinkers/${id}/crawl/ranks/nonsense`)).status).toBe(400);
+  });
+
+  it("rank the week's deepest, the earlier first on a tie, and the guild apart", async () => {
+    const week = contractWeek(clock);
+    const ids: Record<string, number> = {};
+    for (const [name, crawl] of Object.entries({
+      Late: { week, best: 9, bestAt: clock - 1, deepest: 12 },
+      Early: { week, best: 9, bestAt: clock - 2, deepest: 9 },
+      Deep: { week, best: 11, bestAt: clock, deepest: 11 },
+      Stale: { week: week - 7 * 24 * HOUR, best: 40, bestAt: 1, deepest: 40 },
+      Banned: { week, best: 30, bestAt: 1, deepest: 30 },
+    })) {
+      ids[name] = await fighter(name, 20);
+      await db.query("UPDATE tinkers SET crawl = $2 WHERE id = $1", [ids[name], JSON.stringify(crawl)]);
+    }
+    await db.query("UPDATE accounts SET ban = 'full', banned_at = now() WHERE id = (SELECT account_id FROM tinkers WHERE id = $1)", [ids.Banned]);
+    const names = (body: { rows: { name: string }[] }) => body.rows.map((row) => row.name).filter((name) => name in ids);
+    const all = (await call("GET", `/tinkers/${ids.Late}/leaderboards/crawlways`)).body;
+    expect(names(all)).toEqual(["Deep", "Early", "Late"]);
+    expect(all.you).toMatchObject({ value: 9, detail: 12 });
+    expect((await call("GET", `/tinkers/${ids.Late}/leaderboards/crawlways_guild`)).body.rows).toEqual([]);
+    const at = new Date(clock);
+    const guild = (await db.query("INSERT INTO guilds (name, status, pledged, created_at, charter_ends, formed_at) VALUES ('Lamps', 'active', 1, $1, $1, $1) RETURNING id", [at])).rows[0].id;
+    for (const name of ["Late", "Early"]) {
+      await db.query("INSERT INTO guild_members (guild_id, tinker_id, account_id, rank, joined_at) SELECT $1, id, account_id, 'member', $3 FROM tinkers WHERE id = $2", [guild, ids[name], at]);
+    }
+    expect(names((await call("GET", `/tinkers/${ids.Late}/leaderboards/crawlways_guild`)).body)).toEqual(["Early", "Late"]);
+    expect(names((await call("GET", `/tinkers/${ids.Deep}/leaderboards/crawlways_guild`)).body)).toEqual([]);
   });
 
   it("go with the rest when a Tinker starts over", async () => {

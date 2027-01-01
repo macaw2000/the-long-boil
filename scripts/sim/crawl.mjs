@@ -13,11 +13,11 @@ const c = content.combat;
 const N = Number(process.argv[2] ?? 400);
 const kit = (attacks, guard, dial = 60) => ({ attacks, guard, dial });
 
-function hero(level, style, withKit) {
+function hero(level, style, withKit, ranks = {}) {
   const weapons = [...content.weapons.values()].filter((w) => w.style === style && w.level_required <= level).sort((a, b) => b.power - a.power);
   const other = content.totalXp[level] / 14;
   const xp = { vitality: other, pressure: other, precision: other, fortitude: other, [style]: content.totalXp[level] };
-  return combatant("", level, fighterFor(xp, weapons[0], content, undefined, referencePieces(content, level)), c, withKit);
+  return combatant("", level, fighterFor(xp, weapons[0], content, undefined, referencePieces(content, level)), c, withKit, ranks);
 }
 const open = (level) => {
   const keys = (slot) => terms.fight.abilities.filter((a) => a.slot === slot && a.combat_level <= level).map((a) => a.key);
@@ -66,6 +66,16 @@ for (const level of [5, 6, 12, 20, 30, 40]) {
   tally("no kit", [kit([], null)]);
   tally("best kit", open(level));
   console.log(`L${level}`, sum);
+}
+
+// What ranks add: the deepest floor of an even mix held at even odds, by rank, for each kit's own three abilities.
+const even = (fighter) => { let deep = 0; for (let floor = 1; floor <= 40; floor++) { const r = rate(fighter, crawlFloor(content, terms, mixes.even, floor * 2, terms.strength)); if (r < 0.5) return deep + Math.max(0, (rates.at(-1) - 0.5) / (rates.at(-1) - r)); deep = floor; rates.push(r); } return deep; };
+let rates = [1];
+for (const level of [12, 20, 30]) for (const [attacks, guard] of [[["sweep", "rivet"], "brace"], [["sweep", "rivet"], "patch"], [["haymaker", "rivet"], "vent"]]) {
+  const at = (ranks) => { rates = [1]; return even(hero(level, "melee", kit(attacks, guard), ranks)).toFixed(1); };
+  const all = (rank) => Object.fromEntries([...attacks, guard].map((key) => [key, rank]));
+  const one = [...attacks, guard].map((key) => `${key} alone ${at({ [key]: 5 })}`).join(", ");
+  console.log(`ranks L${level} ${[...attacks, guard].join("+")}: none ${at({})}, all at 2 ${at(all(2))}, all at 5 ${at(all(5))}; to 5: ${one}`);
 }
 
 for (const [i, lesson] of terms.lessons.entries()) {

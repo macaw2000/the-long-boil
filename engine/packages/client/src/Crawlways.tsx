@@ -5,9 +5,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import type { Ability, AbilityKey, CrawlRun, FloorReport, FoeKind, Kit } from "@long-boil/rules";
-import { api, type CrawlOutcome, type CrawlView, type Outcome } from "./api";
+import { atRank, type Ability, type AbilityKey, type CrawlRun, type FloorReport, type FoeKind, type Kit } from "@long-boil/rules";
+import { api, type CrawlOutcome, type CrawlView, type LeaderboardView, type Outcome } from "./api";
 import { duration } from "./format";
+import { Row } from "./Leaderboards";
 import { MonsterPicture } from "./SkillView";
 import { colors, ui } from "./theme";
 
@@ -180,7 +181,93 @@ function KitPanel({ view, onKit }: { view: CrawlView; onKit: (kit: Kit) => void 
   );
 }
 
-export function Crawlways({ tinkerId, now, onOutcome }: { tinkerId: number; now: number; onOutcome: (outcome: Outcome) => void }) {
+/** What an ability does at a rank, in the one figure a rank moves. */
+function figure(ability: Ability, rank: number): string {
+  const at = atRank(ability, rank);
+  const percent = (share: number) => `${Math.round(share * 1000) / 10}%`;
+  if (at.key === "brace") return `stops ${percent(1 - at.taken!)}`;
+  if (at.key === "patch") return `heals ${percent(at.heals!)}`;
+  if (at.key === "rivet") return `${percent(at.swing!)}, then ${percent(at.bleed!)} five times`;
+  return `hits for ${percent(at.swing!)}`;
+}
+
+/** The lamp-seller (work order 057, rule 7): ranks for abilities, for Lamp Tokens and nothing else. */
+function LampSeller({ view, busy, onBuy }: { view: CrawlView; busy: boolean; onBuy: (key: AbilityKey) => void }) {
+  return (
+    <View style={ui.panel}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 8 }}>
+        <Text style={ui.heading}>The lamp-seller</Text>
+        <Text style={[ui.text, { color: colors.brass }]}>{plural(view.tokens, "Lamp Token")}</Text>
+      </View>
+      <Text style={ui.muted}>Takes tokens, never Crowns or Cogs. A rank makes an ability stronger for good, down here and nowhere else.</Text>
+      {view.abilities.map((ability) => {
+        const rank = view.ranks[ability.key] ?? 0;
+        const cost = view.rankCosts[rank];
+        const locked = view.level < ability.combat_level;
+        const able = !locked && cost !== undefined && view.tokens >= cost && !busy;
+        return (
+          <View key={ability.key} style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: colors.panelEdge, opacity: locked ? 0.45 : 1 }}>
+            <View style={{ flex: 1, minWidth: 170, gap: 2 }}>
+              <Text style={ui.text}>
+                {ability.name}
+                <Text accessibilityLabel={`rank ${rank} of ${view.rankCosts.length}`} style={{ color: colors.brass }}>{`  ${"●".repeat(rank)}`}</Text>
+                <Text style={{ color: colors.muted }}>{"○".repeat(view.rankCosts.length - rank)}</Text>
+              </Text>
+              <Text style={[ui.muted, { fontSize: 12 }]}>{cost === undefined ? figure(ability, rank) : `${figure(ability, rank)}; next, ${figure(ability, rank + 1)}`}</Text>
+            </View>
+            {locked ? (
+              <Text style={[ui.muted, { fontSize: 12 }]}>{`Combat level ${ability.combat_level}`}</Text>
+            ) : cost === undefined ? (
+              <Text style={[ui.muted, { fontSize: 12 }]}>As good as it gets</Text>
+            ) : (
+              <Pressable onPress={() => onBuy(ability.key)} disabled={!able} accessibilityRole="button" accessibilityLabel={`${ability.name}, rank ${rank + 1}, ${plural(cost, "Lamp Token")}`} accessibilityState={{ disabled: !able }} style={[ui.button, { opacity: able ? 1 : 0.5, minWidth: 96 }]}>
+                <Text style={ui.buttonText}>{plural(cost, "token")}</Text>
+              </Pressable>
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const TOP = 5;
+
+/** The week's deepest, for everyone or for the guild: the first few, and the player wherever they fall. */
+function WeekBoard({ tinkerId, best, guild, onInspect }: { tinkerId: number; best: number; guild: boolean; onInspect: (other: number) => void }) {
+  const [ours, setOurs] = useState(false);
+  const [board, setBoard] = useState<LeaderboardView | null>(null);
+  const which = ours && guild ? "crawlways_guild" : "crawlways";
+  // Asked again after a run that went deeper.
+  useEffect(() => {
+    let live = true;
+    api.leaderboard(tinkerId, which).then((next) => live && setBoard(next)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [tinkerId, which, best]);
+  const shown = board?.board === which ? board : null;
+  const rows = shown?.rows.slice(0, TOP) ?? [];
+  const below = shown?.you && !rows.some((row) => row.you) ? shown.you : null;
+  const tab = (label: string, on: boolean, press: () => void) => (
+    <Pressable onPress={press} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ borderWidth: 1, borderColor: on ? colors.brass : colors.panelEdge, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4 }}>
+      <Text style={[ui.muted, { color: on ? colors.brass : colors.ink }]}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={[ui.panel, { gap: 6 }]}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+        <Text style={ui.heading}>Deepest this week</Text>
+        {guild && <View style={{ flexDirection: "row", gap: 6 }}>{tab("Everyone", !ours, () => setOurs(false))}{tab("Your guild", ours, () => setOurs(true))}</View>}
+      </View>
+      {shown && rows.length === 0 && <Text style={ui.muted}>Nobody has cleared a floor yet. It starts afresh each Monday.</Text>}
+      {rows.map((row) => <Row key={row.id} board={which} row={row} onInspect={onInspect} onGuild={onInspect} />)}
+      {below && <Row board={which} row={below} onInspect={onInspect} onGuild={onInspect} />}
+    </View>
+  );
+}
+
+export function Crawlways({ tinkerId, now, onOutcome, onInspect, guild }: { tinkerId: number; now: number; onOutcome: (outcome: Outcome) => void; onInspect: (other: number) => void; guild: boolean }) {
   const [view, setView] = useState<CrawlView | null>(null);
   const [run, setRun] = useState<CrawlRun | null>(null);
   const [busy, setBusy] = useState(false);
@@ -224,6 +311,11 @@ export function Crawlways({ tinkerId, now, onOutcome }: { tinkerId: number; now:
     if (outcome) setRun(outcome.run);
     setBusy(false);
   };
+  const buy = async (key: AbilityKey) => {
+    setBusy(true);
+    await take(api.buyRank(tinkerId, key));
+    setBusy(false);
+  };
   const change = (kit: Kit) => {
     setView({ ...view, kit });
     take(api.setKit(tinkerId, kit));
@@ -246,7 +338,7 @@ export function Crawlways({ tinkerId, now, onOutcome }: { tinkerId: number; now:
               {lampIn !== null && lampIn > 0 ? <Text style={ui.muted}>{`  next in ${duration(lampIn)}`}</Text> : null}
             </Text>
             <Text style={ui.text}>{`Deepest this week: ${view.best ? `floor ${view.best}` : "not started"}. Deepest ever: ${view.deepest ? `floor ${view.deepest}` : "none"}.`}</Text>
-            <Text style={ui.text}>{`${plural(view.tokens, "Lamp Token")}. Keep them: they will buy better abilities when the lamp-seller sets up.`}</Text>
+            <Text style={ui.text}>{`${plural(view.tokens, "Lamp Token")}, for the lamp-seller below.`}</Text>
             <Text style={ui.muted}>{`This week it is mostly ${names.join(" and ")} down there. The rooms change in ${duration(Math.max(0, new Date(view.weekEnds).getTime() - now))}.`}</Text>
           </View>
         )}
@@ -288,6 +380,9 @@ export function Crawlways({ tinkerId, now, onOutcome }: { tinkerId: number; now:
       {run && <Report view={view} run={run} />}
 
       <KitPanel view={view} onKit={change} />
+
+      {!lesson && <LampSeller view={view} busy={busy} onBuy={buy} />}
+      {!lesson && <WeekBoard tinkerId={tinkerId} best={view.best} guild={guild} onInspect={onInspect} />}
     </View>
   );
 }

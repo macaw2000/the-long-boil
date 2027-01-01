@@ -16,6 +16,8 @@ function boardName(board: string): string {
   if (board === "total") return "Total level";
   if (board === "net_worth") return "Net worth";
   if (board === "guilds") return "Guilds";
+  if (board === "crawlways") return "Crawlways";
+  if (board === "crawlways_guild") return "Crawlways, your guild";
   return titleCase(board.replace(/_/g, " "));
 }
 
@@ -23,22 +25,25 @@ function noteOf(board: string): string {
   if (board === "total") return "Every skill's level added together. A tie goes to the Tinker with more XP.";
   if (board === "net_worth") return "Crowns held and Crowns in open buy orders, plus goods at the collectors' price. Gilded Cogs do not count.";
   if (board === "guilds") return "Formed guilds, by their members' total levels added together.";
+  if (board.startsWith("crawlways")) return "The deepest floor cleared since Monday. A tie goes to whoever got there first.";
   return "Ranked by XP in this skill.";
 }
 
 function valueText(board: string, row: LeaderboardRow): string {
   if (board === "net_worth") return `${row.value.toLocaleString()} Crowns`;
   if (board === "total" || board === "guilds") return `Total ${row.value.toLocaleString()}`;
+  if (board.startsWith("crawlways")) return `Floor ${row.value}`;
   return `Level ${row.value}`;
 }
 
 function detailText(board: string, row: LeaderboardRow): string | null {
   if (row.detail === null) return null;
   if (board === "guilds") return row.detail === 1 ? "1 member" : `${row.detail} members`;
+  if (board.startsWith("crawlways")) return `best ever ${row.detail}`;
   return `${Math.floor(row.detail).toLocaleString()} XP`;
 }
 
-function Row({ board, row, onInspect, onGuild }: { board: string; row: LeaderboardRow; onInspect: (other: number) => void; onGuild: (guild: number) => void }) {
+export function Row({ board, row, onInspect, onGuild }: { board: string; row: LeaderboardRow; onInspect: (other: number) => void; onGuild: (guild: number) => void }) {
   const detail = detailText(board, row);
   // A Tinker's row opens their inspect card; a guild's opens the guild card.
   return (
@@ -115,11 +120,11 @@ export function Leaderboards({ tinkerId, onInspect, onGuild }: { tinkerId: numbe
 
         <View style={[ui.panel, { gap: 6 }]}>
           <Text style={ui.heading}>{boardName(board)}</Text>
-          <Text style={ui.muted}>{noteOf(board)} Each Tinker counts as of their last visit.</Text>
+          <Text style={ui.muted}>{noteOf(board)}{board.startsWith("crawlways") ? "" : " Each Tinker counts as of their last visit."}</Text>
           {error && <Text style={[ui.muted, { color: colors.scald }]}>{error}</Text>}
           {!shown && !error && <Text style={ui.muted}>Tallying the boards…</Text>}
           {shown && shown.rows.length === 0 && (
-            <Text style={ui.muted}>{board === "guilds" ? "No guild has formed yet." : "Nobody has trained this yet."}</Text>
+            <Text style={ui.muted}>{board === "guilds" ? "No guild has formed yet." : board === "crawlways" ? "Nobody has cleared a floor this week." : board === "crawlways_guild" ? "Nobody in a guild of yours has cleared a floor this week." : "Nobody has trained this yet."}</Text>
           )}
           {shown?.rows.map((row) => <Row key={row.id} board={board} row={row} onInspect={onInspect} onGuild={onGuild} />)}
           {youBelow && (
