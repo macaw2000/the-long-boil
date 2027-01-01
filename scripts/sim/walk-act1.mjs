@@ -239,6 +239,10 @@ const GUIDE = [
 ];
 const guideStep = (t, acked) => GUIDE.find(([id, done]) => !done(t, acked.includes(id)))?.[0] ?? "(done)";
 
+// A folded row (monsters_killed, work order 055) stands for as many kills as its count.
+const KILLS = ["monster_killed", "monsters_killed"];
+const killsIn = (e) => (KILLS.includes(e.type) ? Number((e.payload ?? e).count ?? 1) : 0);
+
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
@@ -1182,7 +1186,7 @@ async function runCadence(perDay) {
   const bossEv = ev.filter((e) => e.type === "boss_attempted");
   const firstWin = bossEv.find((e) => e.payload.won);
   gateMet["ledger_page_1 (Scrapjaw's first kill)"] = firstWin ? new Date(firstWin.at).getTime() : null;
-  const kills = ev.filter((e) => e.type === "monster_killed").length;
+  const kills = ev.reduce((n, e) => n + killsIn(e), 0);
   const horizon = foundryAt ?? clock;
   // Pacing and Crowns, for the Cog Shop model: the day melee reached each level, every skill's XP, and Crowns in and out.
   const meleeAt = {};
@@ -1198,16 +1202,16 @@ async function runCadence(perDay) {
   const lettersArrived = ev.filter((e) => e.type === "letter_arrived").map((e) => ({ at: new Date(e.at).getTime(), id: e.payload.letter }));
   const pageDrops = [];
   for (const e of ev) for (const [item, q] of Object.entries(e.payload?.produced ?? {})) if (item.includes("ledger_page")) pageDrops.push({ at: new Date(e.at).getTime(), item, type: e.type, q });
-  const killsBefore = (t) => ev.filter((e) => e.type === "monster_killed" && new Date(e.at).getTime() <= t).length;
+  const killsBefore = (t) => ev.reduce((n, e) => n + (new Date(e.at).getTime() <= t ? killsIn(e) : 0), 0);
   await app.close();
   await db.end();
-  const silkIn = ev.reduce((n, e) => n + (["monster_killed", "boss_attempted"].includes(e.type) ? Number(e.payload?.produced?.[SILK] ?? 0) : 0), 0);
+  const silkIn = ev.reduce((n, e) => n + ([...KILLS, "boss_attempted"].includes(e.type) ? Number(e.payload?.produced?.[SILK] ?? 0) : 0), 0);
   const silkOut = ev.reduce((n, e) => n + (e.type === "action_completed" ? Number(e.payload?.consumed?.[SILK] ?? 0) : 0), 0);
   const silkDay = {};
   for (const e of ev) {
     const d = Math.floor((new Date(e.at).getTime() - T0) / DAY);
     silkDay[d] ??= [0, 0];
-    if (["monster_killed", "boss_attempted"].includes(e.type)) silkDay[d][0] += Number(e.payload?.produced?.[SILK] ?? 0);
+    if ([...KILLS, "boss_attempted"].includes(e.type)) silkDay[d][0] += Number(e.payload?.produced?.[SILK] ?? 0);
     if (e.type === "action_completed") silkDay[d][1] += Number(e.payload?.consumed?.[SILK] ?? 0);
   }
   const tailorAt = {};

@@ -86,11 +86,15 @@ describe("a Tinker's first session", () => {
     expect(queued.status).toBe(200);
     clock += 2 * HOUR;
     const { body } = await call("POST", `/tinkers/${id}/check-in`);
-    const kills = body.events.filter((event: { type: string }) => event.type === "monster_killed");
-    expect(kills.length).toBeGreaterThan(100);
+    const kills = body.events.filter((event: { type: string }) => event.type === "monster_killed" || event.type === "monsters_killed");
+    const beaten = kills.reduce((sum: number, kill: { count?: number }) => sum + (kill.count ?? 1), 0);
+    expect(beaten).toBeGreaterThan(100);
+    // Folded, and without the generator, which would tell a player their next drops.
+    expect(kills.length).toBeLessThan(beaten / 3);
+    expect(kills.some((kill: object) => "rng" in kill)).toBe(false);
     expect(body.tinker.crowns).toBe(kills.reduce((sum: number, kill: { crowns: number }) => sum + kill.crowns, 0));
     const scrap = body.tinker.inventory.find((stack: { item: string }) => stack.item === "item.rustmoor.rat_scrap");
-    expect(scrap.qty).toBe(kills.length);
+    expect(scrap.qty).toBe(beaten);
     const rations = body.tinker.inventory.filter((stack: { item: string }) => stack.item === "item.rustmoor.rustmoor_ration");
     expect(rations).toHaveLength(1);
     expect(rations[0].bound).toBe(true);
@@ -126,7 +130,7 @@ describe("a Tinker's first session", () => {
     const skills: Record<string, number> = {};
     for (const { type, payload } of rows) {
       if (type === "tinker_created") for (const stack of payload.inventory) inventory[stack.item] = (inventory[stack.item] ?? 0) + stack.qty;
-      if (type === "action_completed" || type === "monster_killed" || type === "boss_attempted") {
+      if (type === "action_completed" || type === "monster_killed" || type === "monsters_killed" || type === "boss_attempted") {
         for (const [item, qty] of Object.entries(payload.consumed as Record<string, number>)) inventory[item] = (inventory[item] ?? 0) - qty;
         for (const [item, qty] of Object.entries(payload.produced as Record<string, number>)) inventory[item] = (inventory[item] ?? 0) + qty;
         const xp: Record<string, number> = type === "action_completed" ? { [payload.skill]: payload.xp } : payload.xp;
@@ -143,7 +147,9 @@ describe("a Tinker's first session", () => {
       (await db.query("SELECT skill, xp FROM skills WHERE tinker_id = $1", [id])).rows.map((row) => [row.skill, Number(row.xp)]),
     );
     expect(projected).toEqual(inventory);
-    expect(projectedSkills).toEqual(skills);
+    // A folded row holds a run's XP already summed, so the last binary digits can differ from adding kill by kill.
+    expect(Object.keys(projectedSkills).sort()).toEqual(Object.keys(skills).sort());
+    for (const [skill, xp] of Object.entries(projectedSkills)) expect(xp).toBeCloseTo(skills[skill]!, 6);
   });
 });
 

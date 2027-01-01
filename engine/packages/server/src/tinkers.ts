@@ -4,7 +4,7 @@
 // events and updates the projections in one transaction.
 
 import * as rules from "@long-boil/rules";
-import type { GameEvent, QueueEntry, StoryEvent, StoryState, TinkerState } from "@long-boil/rules";
+import type { GameEvent, LoggedEvent, QueueEntry, StoryEvent, StoryState, TinkerState } from "@long-boil/rules";
 import type { GameContent } from "./content-loader.js";
 import { collectTokens, countGuildWork } from "./contracts.js";
 import { withTransaction, type Db, type Tx } from "./db.js";
@@ -84,7 +84,8 @@ export interface StorySummary {
 
 export interface Outcome {
   tinker: TinkerView;
-  events: GameEvent[];
+  /** What happened, with runs of ordinary kills folded as the log keeps them (rules fold.ts). */
+  events: LoggedEvent[];
   /** The events folded into the While You Were Away ledger. */
   ledger: rules.Ledger;
   /** Exchange fills collected and orders closed at this touch. */
@@ -94,7 +95,7 @@ export interface Outcome {
 }
 
 export function outcome(tinker: TinkerView, events: GameEvent[], trades: TradeNote[] = [], story: StoryEvent[] = []): Outcome {
-  return { tinker, events, ledger: rules.summarize(events), trades, story };
+  return { tinker, events: rules.withoutRng(rules.foldKills(events)), ledger: rules.summarize(events), trades, story };
 }
 
 export interface Loaded {
@@ -366,8 +367,9 @@ export async function advance(tx: Tx, content: GameContent, tinkerId: number, no
   return { loaded, state, story: refreshed.story, storyBefore, events: resolved.events, storyEvents: refreshed.events, trades, seq };
 }
 
+/** The log's rows for what the rules did, with runs of ordinary kills folded into one row each (work order 055). */
 export function fromRules(events: GameEvent[]): LogEntry[] {
-  return events.map((event) => ({ type: event.type, at: event.at, payload: event }));
+  return rules.foldKills(events).map((event) => ({ type: event.type, at: event.at, payload: event }));
 }
 
 /**

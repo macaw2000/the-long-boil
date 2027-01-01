@@ -199,7 +199,7 @@ describe("the order book", () => {
         if (type === "tinker_created") {
           for (const stack of payload.inventory) add({ [stack.item]: stack.qty });
           crowns += payload.crowns;
-        } else if (type === "action_completed" || type === "monster_killed" || type === "boss_attempted") {
+        } else if (type === "action_completed" || type === "monster_killed" || type === "monsters_killed" || type === "boss_attempted") {
           add(payload.consumed, -1);
           add(payload.produced);
           crowns += payload.crowns ?? 0;

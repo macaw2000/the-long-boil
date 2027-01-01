@@ -8,16 +8,16 @@ import type { Tx } from "./db.js";
 
 export type LogEntry = { type: string; at: number; payload: unknown };
 
+/** Appends entries in order, in one statement however many there are. Returns the last sequence number used. */
 export async function appendEvents(tx: Tx, tinkerId: number, lastSeq: number, entries: LogEntry[], version: string): Promise<number> {
-  let seq = lastSeq;
-  for (const entry of entries) {
-    seq += 1;
-    await tx.query(
-      "INSERT INTO events (tinker_id, seq, type, at, payload, content_version) VALUES ($1, $2, $3, $4, $5, $6)",
-      [tinkerId, seq, entry.type, new Date(entry.at), JSON.stringify(entry.payload), version],
-    );
-  }
-  return seq;
+  if (entries.length === 0) return lastSeq;
+  await tx.query(
+    `INSERT INTO events (tinker_id, seq, type, at, payload, content_version)
+     SELECT $1, $2::bigint + e.n, e.type, e.at, e.payload::jsonb, $3
+     FROM unnest($4::text[], $5::timestamptz[], $6::text[]) WITH ORDINALITY AS e (type, at, payload, n)`,
+    [tinkerId, lastSeq, version, entries.map((entry) => entry.type), entries.map((entry) => new Date(entry.at)), entries.map((entry) => JSON.stringify(entry.payload))],
+  );
+  return lastSeq + entries.length;
 }
 
 export class Shortfall extends Error {}

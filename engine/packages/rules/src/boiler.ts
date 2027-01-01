@@ -141,6 +141,11 @@ export type GameEvent =
       /** The unlikely drops among what fell, and whether this was the Tinker's first of this monster. */
       rare?: string[];
       first?: boolean;
+      /** A hot go, and a Ledger Page that fell: either keeps the kill a row of its own in the log (fold.ts). */
+      hot?: boolean;
+      page?: string;
+      /** The generator before and after this kill, so the log can be replayed. Never sent to a player. */
+      rng: [before: number, after: number];
     }
   | {
       type: "boss_attempted";
@@ -196,7 +201,8 @@ type Step =
   | {
       kind: "run";
       ms: number;
-      complete: (at: number) => GameEvent[];
+      /** Lands the go; `hot` says it ran on hot steam. */
+      complete: (at: number, hot: boolean) => GameEvent[];
       /** The skill whose tool speeds this go; none for a fight. */
       skill?: string;
       /** A step a gear chain runs to make an input: it counts nothing off the queued entry. */
@@ -227,16 +233,16 @@ function give(state: TinkerState, drops: Drops, item: string, qty: number) {
   drops[item] = (drops[item] ?? 0) + qty;
 }
 
-/** Every kill in a zone, boss attempts included, advances the zone's page counter and rolls for the next page. */
-function rollPage(state: TinkerState, content: Content, monster: Monster, drops: Drops) {
+/** Every kill in a zone, boss attempts included, advances the zone's page counter and rolls for the next page. Returns the page that fell, if one did. */
+function rollPage(state: TinkerState, content: Content, monster: Monster, drops: Drops): string | undefined {
   const zone = zoneOf(monster.id);
   const pages = content.zonePity.get(zone);
-  if (!pages) return;
+  if (!pages) return undefined;
   const counter = (state.pity[zone] ??= { kills: 0, next: 0 });
   const page = pages[counter.next];
-  if (!page) return;
+  if (!page) return undefined;
   counter.kills += 1;
-  if (state.holdPages) return;
+  if (state.holdPages) return undefined;
   let chance = 0;
   for (const table of content.drops.values()) {
     if (zoneOf(table.monster) !== zone) continue;
@@ -246,7 +252,9 @@ function rollPage(state: TinkerState, content: Content, monster: Monster, drops:
     give(state, drops, page.item, 1);
     counter.kills = 0;
     counter.next += 1;
+    return page.item;
   }
+  return undefined;
 }
 
 function rollTable(state: TinkerState, content: Content, table: DropTable | undefined, drops: Drops, rare?: string[]): number {
@@ -410,8 +418,9 @@ function fightStep(state: TinkerState, content: Content, monster: Monster): Step
   return {
     kind: "run",
     ms: Math.round(plan.seconds * 1000),
-    complete: (at) => {
+    complete: (at, hot) => {
       const events: GameEvent[] = [];
+      const before = state.rng;
       const consumed = eat(state, content, plan.rations);
       const produced: Drops = {};
       const rare: string[] = [];
@@ -432,9 +441,22 @@ function fightStep(state: TinkerState, content: Content, monster: Monster): Step
           rare.push(find);
         }
       }
-      rollPage(state, content, monster, produced);
+      const page = rollPage(state, content, monster, produced);
       const xp = killXp(c, monster, weapon.style, plan.xpShare);
-      events.push({ type: "monster_killed", at, monsterId: monster.id, xp, crowns, consumed, produced, ...(rare.length ? { rare } : {}), ...(first ? { first } : {}) });
+      events.push({
+        type: "monster_killed",
+        at,
+        monsterId: monster.id,
+        xp,
+        crowns,
+        consumed,
+        produced,
+        ...(rare.length ? { rare } : {}),
+        ...(first ? { first } : {}),
+        ...(hot ? { hot } : {}),
+        ...(page ? { page } : {}),
+        rng: [before, state.rng],
+      });
       addXp(state, content, xp, at, events);
       return events;
     },
@@ -579,11 +601,12 @@ export function resolve(previous: TinkerState, content: Content, now: number): R
 
     t += needed;
     state.progressMs = 0;
-    if (state.headHot) {
+    const hot = state.headHot;
+    if (hot) {
       state.hotGoes = Math.max(0, state.hotGoes - 1);
       state.headHot = false;
     }
-    events.push(...step.complete(t));
+    events.push(...step.complete(t, hot));
     // A go that made an input for the queued piece counts nothing off the entry.
     if (step.supplies) continue;
     head.remaining -= 1;

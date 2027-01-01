@@ -301,8 +301,8 @@ async function walk({ player, nails, sched, bill, stress = false, seed = 1 }) {
     guide.ratedThisSitting = false;
     const before = (await get()).crowns;
     const r = await ok("POST", `/tinkers/${id}/check-in`);
-    const kills = (r.events ?? []).filter((e) => e.type === "monster_killed");
-    log(`check-in: jobs ${r.tinker.jobsDone}, ${r.tinker.crowns} Crowns (${before} before), scrap ${held(r.tinker, SCRAP)}, nails ${held(r.tinker, NAILS)}, kills ${kills.length}, Rations ${held(r.tinker, RATION)}`);
+    const kills = (r.events ?? []).reduce((n, e) => n + (e.type === "monster_killed" ? 1 : e.type === "monsters_killed" ? e.count : 0), 0);
+    log(`check-in: jobs ${r.tinker.jobsDone}, ${r.tinker.crowns} Crowns (${before} before), scrap ${held(r.tinker, SCRAP)}, nails ${held(r.tinker, NAILS)}, kills ${kills}, Rations ${held(r.tinker, RATION)}`);
     return r.tinker;
   };
   const stay = async (until) => {

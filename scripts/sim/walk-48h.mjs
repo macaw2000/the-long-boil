@@ -284,7 +284,7 @@ async function runCadence(perDay) {
   const ev = (await db.query("SELECT type, at, payload FROM events WHERE tinker_id = $1 ORDER BY seq", [main])).rows;
   const sum = (types, f) => ev.filter((e) => types.includes(e.type)).reduce((n, e) => n + f(e.payload), 0);
   const crowns = {
-    kills: sum(["monster_killed", "boss_attempted"], (p) => p.crowns ?? 0),
+    kills: sum(["monster_killed", "monsters_killed", "boss_attempted"], (p) => p.crowns ?? 0),
     collectors: sum(["collector_sold"], (p) => p.crowns),
     rent: -ev.filter((e) => e.type === "debt_paid" && e.payload.debt === "back_rent").reduce((n, e) => n + e.payload.crowns, 0), // the payload carries the Crowns as a negative; sinks print positive
     grocer: -sum(["grocer_bought"], (p) => p.crowns),
@@ -304,7 +304,7 @@ async function runCadence(perDay) {
     for (const e of ev) {
       const p = e.payload;
       if (e.type === "action_completed") xp[p.skill] = (xp[p.skill] ?? 0) + p.xp;
-      if (e.type === "monster_killed" || e.type === "boss_attempted") for (const [k, v] of Object.entries(p.xp ?? {})) xp[k] = (xp[k] ?? 0) + v;
+      if (e.type === "monster_killed" || e.type === "monsters_killed" || e.type === "boss_attempted") for (const [k, v] of Object.entries(p.xp ?? {})) xp[k] = (xp[k] ?? 0) + v;
       if (e.type === "level_up" && !pass50 && totalLevel(xp, content.rules) >= 50) pass50 = { at: new Date(e.at).getTime() };
     }
   }
