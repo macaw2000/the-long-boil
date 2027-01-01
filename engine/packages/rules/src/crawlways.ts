@@ -127,10 +127,14 @@ export function referenceTinker(content: Content, level: number): Combatant {
 
 /** One room of a kind, set for a reference Tinker. */
 export function crawlRoom(content: Content, terms: CrawlTerms, kind: FoeKind, reference: Combatant, strength: number): Room {
-  const foe = terms.fight.foes.find((entry) => entry.kind === kind)!;
+  return roomOf(content, terms, terms.fight.foes.find((entry) => entry.kind === kind)!, reference, strength);
+}
+
+/** The same for a foe by its terms, for one that is on no floor. */
+export function roomOf(content: Content, terms: CrawlTerms, foe: FoeTerms, reference: Combatant, strength: number): Room {
   const swing = content.combat.HIT_CHANCE_BASE! * meanSwing(content.combat, reference);
   const one: Foe = {
-    kind,
+    kind: foe.kind,
     hp: foe.hp * swing * strength,
     // A hit's mean is half its most, and it lands hit_chance of the time; armour like the reference's is allowed for.
     top: (2 * foe.hit * reference.hp * strength) / terms.fight.hit_chance / reference.taken,

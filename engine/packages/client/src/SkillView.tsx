@@ -13,7 +13,7 @@ import { Image, Pressable, Text, TextInput, View } from "react-native";
 import { zoneOpen } from "@long-boil/rules";
 import type { Content, QueueEntry, Tinker } from "./api";
 import { duration, levelProgress, seconds, titleCase } from "./format";
-import { CRAWL, FIGHT, SPANS, BOILER_SECONDS, DEFAULT_SECONDS, jobTitle, notReadyText, startFirst, usePlanner, type Planner } from "./jobs";
+import { CRAWL, DEN, FIGHT, SPANS, BOILER_SECONDS, DEFAULT_SECONDS, jobTitle, notReadyText, startFirst, usePlanner, type Planner } from "./jobs";
 import { Glow } from "./Glow";
 import { Term } from "./Term";
 import { ItemIcon, skillIconSource } from "./Sprite";
@@ -53,6 +53,7 @@ function startNote(tinker: Tinker, content: Content, id: string, full: boolean, 
 
 export function SkillIcon({ skill, size = 24 }: { skill: string; size?: number }) {
   if (skill === CRAWL) return <MonsterPicture id="monster.rustmoor.rust_rat_tinplate" size={size} />;
+  if (skill === DEN) return <MonsterPicture id="monster.rustmoor.scrapjaw" size={size} />;
   // The seven combat skills have no jobs and no icon of their own: they are the fight's.
   const drawn = skillIconSource(COMBAT_SKILLS.some(([combat]) => combat === skill) ? FIGHT : skill);
   if (drawn !== undefined) return <Image source={drawn} style={{ width: size, height: size }} accessibilityIgnoresInvertColors />;

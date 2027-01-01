@@ -13,6 +13,7 @@ const PAINTINGS: Record<string, string> = {
   skill: "bg/workshop.jpg",
   "skill:fight": "bg/rustmoor.jpg",
   "skill:crawlways": "bg/rustmoor.jpg",
+  "skill:den": "bg/rustmoor.jpg",
   story: "bg/sprocket_row.jpg",
   exchange: "bg/brass_exchange.jpg",
   guild: "bg/guildhall.jpg",

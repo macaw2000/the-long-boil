@@ -55,6 +55,8 @@ export interface Piece {
   level_required: number;
   armour: number;
   accuracy: number;
+  /** Won and never made, so no one is measured against it. */
+  won?: boolean;
 }
 
 /** A skill's tool (content/tuning/tools.json): its skill's work goes speed percent faster. */
@@ -199,7 +201,7 @@ export function best<T extends { item: string }>(rows: readonly T[], score: (row
 export function referencePieces(content: Content, combat: number): Piece[] {
   const pieces: Piece[] = [];
   for (const slot of PIECE_SLOTS) {
-    const open = [...content.pieces.values()].filter((piece) => piece.slot === slot && piece.level_required <= combat);
+    const open = [...content.pieces.values()].filter((piece) => piece.slot === slot && !piece.won && piece.level_required <= combat);
     const top = best(open, (piece) => (slot === "charm" ? piece.accuracy : piece.armour));
     if (top) pieces.push(top);
   }

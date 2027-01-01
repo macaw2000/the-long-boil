@@ -15,3 +15,4 @@ export * from "./fold.js";
 export * from "./fight.js";
 export * from "./crawlways.js";
 export * from "./trials.js";
+export * from "./den.js";

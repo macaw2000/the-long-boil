@@ -57,6 +57,8 @@ export interface TinkerView {
   workOrders: number;
   /** Lamps ready for the Crawlways. */
   lamps: number;
+  /** Parties for the Den asking for this Tinker. */
+  denCalls: number;
   /** How the Tinker looks (work order 042); `picked` is false until the player has chosen a body. */
   look: rules.Wearing & { picked: boolean };
 }
@@ -428,6 +430,7 @@ export async function view(tx: Tx, tinkerId: number, content: GameContent, now =
     story: summarizeStory(storyNow, loaded.state, content, now),
     workOrders: waitingOrders(row.work_orders as rules.WorkOrderState, now),
     lamps: content.rules.crawlways ? rules.refreshCrawl(row.crawl, content.rules.crawlways, now).lamps : 0,
+    denCalls: Number((await tx.query("SELECT count(*) AS n FROM den_seats WHERE tinker_id = $1 AND kind = 'invited'", [tinkerId])).rows[0].n),
     look: { ...wearing(content, row), picked: row.body !== null },
   };
 }

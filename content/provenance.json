@@ -12659,6 +12659,56 @@
       "retirement": null
     },
     {
+      "id": "action.rustmoor.tinker_den_key",
+      "type": "action",
+      "path": "content/actions/rustmoor.json",
+      "pointer": "/actions/106",
+      "revision": null,
+      "work_order": "docs/work-orders/059-scrapjaws-den.md",
+      "status": "validated",
+      "drafted_by": "claude",
+      "model": "claude-opus-5-6",
+      "patch": null,
+      "validators": {
+        "result": "pass",
+        "run": "2027-01-01T20:05:00Z",
+        "checks": [
+          "fixtures",
+          "schema",
+          "provenance",
+          "xp_curve",
+          "references",
+          "pacing",
+          "drops",
+          "combat",
+          "start",
+          "qualities",
+          "story_graph",
+          "reveal",
+          "clearance",
+          "style",
+          "work_orders"
+        ],
+        "waiver": null
+      },
+      "review": null,
+      "approved_by": null,
+      "approved_at": null,
+      "history": [
+        {
+          "at": "2027-01-01T20:05:00Z",
+          "status": "drafted",
+          "by": "claude"
+        },
+        {
+          "at": "2027-01-01T20:05:00Z",
+          "status": "validated",
+          "by": "validators"
+        }
+      ],
+      "retirement": null
+    },
+    {
       "id": "action.rustmoor.tinker_garnet_pendulum",
       "type": "action",
       "path": "content/actions/rustmoor.json",
@@ -13724,6 +13774,56 @@
           "at": "2026-11-06T00:07:49Z",
           "status": "reviewed",
           "by": "inspector"
+        }
+      ],
+      "retirement": null
+    },
+    {
+      "id": "gear.rustmoor.den",
+      "type": "gear",
+      "path": "content/gear/rustmoor-den.json",
+      "pointer": null,
+      "revision": null,
+      "work_order": "docs/work-orders/059-scrapjaws-den.md",
+      "status": "validated",
+      "drafted_by": "claude",
+      "model": "claude-opus-5-6",
+      "patch": null,
+      "validators": {
+        "result": "pass",
+        "run": "2027-01-01T20:05:00Z",
+        "checks": [
+          "fixtures",
+          "schema",
+          "provenance",
+          "xp_curve",
+          "references",
+          "pacing",
+          "drops",
+          "combat",
+          "start",
+          "qualities",
+          "story_graph",
+          "reveal",
+          "clearance",
+          "style",
+          "work_orders"
+        ],
+        "waiver": null
+      },
+      "review": null,
+      "approved_by": null,
+      "approved_at": null,
+      "history": [
+        {
+          "at": "2027-01-01T20:05:00Z",
+          "status": "drafted",
+          "by": "claude"
+        },
+        {
+          "at": "2027-01-01T20:05:00Z",
+          "status": "validated",
+          "by": "validators"
         }
       ],
       "retirement": null
@@ -19471,6 +19571,156 @@
       "retirement": null
     },
     {
+      "id": "item.rustmoor.den_key",
+      "type": "item",
+      "path": "content/items/rustmoor.json",
+      "pointer": "/items/115",
+      "revision": null,
+      "work_order": "docs/work-orders/059-scrapjaws-den.md",
+      "status": "validated",
+      "drafted_by": "claude",
+      "model": "claude-opus-5-6",
+      "patch": null,
+      "validators": {
+        "result": "pass",
+        "run": "2027-01-01T20:05:00Z",
+        "checks": [
+          "fixtures",
+          "schema",
+          "provenance",
+          "xp_curve",
+          "references",
+          "pacing",
+          "drops",
+          "combat",
+          "start",
+          "qualities",
+          "story_graph",
+          "reveal",
+          "clearance",
+          "style",
+          "work_orders"
+        ],
+        "waiver": null
+      },
+      "review": null,
+      "approved_by": null,
+      "approved_at": null,
+      "history": [
+        {
+          "at": "2027-01-01T20:05:00Z",
+          "status": "drafted",
+          "by": "claude"
+        },
+        {
+          "at": "2027-01-01T20:05:00Z",
+          "status": "validated",
+          "by": "validators"
+        }
+      ],
+      "retirement": null
+    },
+    {
+      "id": "item.rustmoor.den_plate_coat",
+      "type": "item",
+      "path": "content/items/rustmoor.json",
+      "pointer": "/items/117",
+      "revision": null,
+      "work_order": "docs/work-orders/059-scrapjaws-den.md",
+      "status": "validated",
+      "drafted_by": "claude",
+      "model": "claude-opus-5-6",
+      "patch": null,
+      "validators": {
+        "result": "pass",
+        "run": "2027-01-01T20:05:00Z",
+        "checks": [
+          "fixtures",
+          "schema",
+          "provenance",
+          "xp_curve",
+          "references",
+          "pacing",
+          "drops",
+          "combat",
+          "start",
+          "qualities",
+          "story_graph",
+          "reveal",
+          "clearance",
+          "style",
+          "work_orders"
+        ],
+        "waiver": null
+      },
+      "review": null,
+      "approved_by": null,
+      "approved_at": null,
+      "history": [
+        {
+          "at": "2027-01-01T20:05:00Z",
+          "status": "drafted",
+          "by": "claude"
+        },
+        {
+          "at": "2027-01-01T20:05:00Z",
+          "status": "validated",
+          "by": "validators"
+        }
+      ],
+      "retirement": null
+    },
+    {
+      "id": "item.rustmoor.dinner_lid_helm",
+      "type": "item",
+      "path": "content/items/rustmoor.json",
+      "pointer": "/items/116",
+      "revision": null,
+      "work_order": "docs/work-orders/059-scrapjaws-den.md",
+      "status": "validated",
+      "drafted_by": "claude",
+      "model": "claude-opus-5-6",
+      "patch": null,
+      "validators": {
+        "result": "pass",
+        "run": "2027-01-01T20:05:00Z",
+        "checks": [
+          "fixtures",
+          "schema",
+          "provenance",
+          "xp_curve",
+          "references",
+          "pacing",
+          "drops",
+          "combat",
+          "start",
+          "qualities",
+          "story_graph",
+          "reveal",
+          "clearance",
+          "style",
+          "work_orders"
+        ],
+        "waiver": null
+      },
+      "review": null,
+      "approved_by": null,
+      "approved_at": null,
+      "history": [
+        {
+          "at": "2027-01-01T20:05:00Z",
+          "status": "drafted",
+          "by": "claude"
+        },
+        {
+          "at": "2027-01-01T20:05:00Z",
+          "status": "validated",
+          "by": "validators"
+        }
+      ],
+      "retirement": null
+    },
+    {
       "id": "item.rustmoor.fighting_umbrella",
       "type": "item",
       "path": "content/items/rustmoor.json",
@@ -22343,6 +22593,56 @@
           "at": "2026-10-22T14:49:32Z",
           "status": "approved",
           "by": "jeremy"
+        }
+      ],
+      "retirement": null
+    },
+    {
+      "id": "item.rustmoor.scrapjaws_tooth",
+      "type": "item",
+      "path": "content/items/rustmoor.json",
+      "pointer": "/items/118",
+      "revision": null,
+      "work_order": "docs/work-orders/059-scrapjaws-den.md",
+      "status": "validated",
+      "drafted_by": "claude",
+      "model": "claude-opus-5-6",
+      "patch": null,
+      "validators": {
+        "result": "pass",
+        "run": "2027-01-01T20:05:00Z",
+        "checks": [
+          "fixtures",
+          "schema",
+          "provenance",
+          "xp_curve",
+          "references",
+          "pacing",
+          "drops",
+          "combat",
+          "start",
+          "qualities",
+          "story_graph",
+          "reveal",
+          "clearance",
+          "style",
+          "work_orders"
+        ],
+        "waiver": null
+      },
+      "review": null,
+      "approved_by": null,
+      "approved_at": null,
+      "history": [
+        {
+          "at": "2027-01-01T20:05:00Z",
+          "status": "drafted",
+          "by": "claude"
+        },
+        {
+          "at": "2027-01-01T20:05:00Z",
+          "status": "validated",
+          "by": "validators"
         }
       ],
       "retirement": null
@@ -27345,15 +27645,15 @@
       "type": "tuning",
       "path": "content/tuning/abilities.json",
       "pointer": null,
-      "revision": 3,
-      "work_order": "docs/work-orders/057-the-crawlways.md",
+      "revision": 4,
+      "work_order": "docs/work-orders/059-scrapjaws-den.md",
       "status": "validated",
       "drafted_by": "claude",
       "model": "claude-opus-5-6",
       "patch": null,
       "validators": {
         "result": "pass",
-        "run": "2027-01-01T16:13:54Z",
+        "run": "2027-01-01T20:05:00Z",
         "checks": [
           "fixtures",
           "schema",
@@ -27424,6 +27724,16 @@
         },
         {
           "at": "2027-01-01T16:13:54Z",
+          "status": "validated",
+          "by": "validators"
+        },
+        {
+          "at": "2027-01-01T20:05:00Z",
+          "status": "drafted",
+          "by": "claude"
+        },
+        {
+          "at": "2027-01-01T20:05:00Z",
           "status": "validated",
           "by": "validators"
         }
@@ -27758,6 +28068,56 @@
         },
         {
           "at": "2027-01-01T01:19:02Z",
+          "status": "validated",
+          "by": "validators"
+        }
+      ],
+      "retirement": null
+    },
+    {
+      "id": "tuning.global.den",
+      "type": "tuning",
+      "path": "content/tuning/den.json",
+      "pointer": null,
+      "revision": 1,
+      "work_order": "docs/work-orders/059-scrapjaws-den.md",
+      "status": "validated",
+      "drafted_by": "claude",
+      "model": "claude-opus-5-6",
+      "patch": null,
+      "validators": {
+        "result": "pass",
+        "run": "2027-01-01T20:05:00Z",
+        "checks": [
+          "fixtures",
+          "schema",
+          "provenance",
+          "xp_curve",
+          "references",
+          "pacing",
+          "drops",
+          "combat",
+          "start",
+          "qualities",
+          "story_graph",
+          "reveal",
+          "clearance",
+          "style",
+          "work_orders"
+        ],
+        "waiver": null
+      },
+      "review": null,
+      "approved_by": null,
+      "approved_at": null,
+      "history": [
+        {
+          "at": "2027-01-01T20:05:00Z",
+          "status": "drafted",
+          "by": "claude"
+        },
+        {
+          "at": "2027-01-01T20:05:00Z",
           "status": "validated",
           "by": "validators"
         }
@@ -28106,14 +28466,14 @@
       "path": "content/tuning/economy-rustmoor.json",
       "pointer": null,
       "revision": null,
-      "work_order": "docs/work-orders/037-first-day.md",
-      "status": "reviewed",
-      "drafted_by": "draftsman",
-      "model": null,
+      "work_order": "docs/work-orders/059-scrapjaws-den.md",
+      "status": "validated",
+      "drafted_by": "claude",
+      "model": "claude-opus-5-6",
       "patch": null,
       "validators": {
         "result": "pass",
-        "run": "2026-11-06T00:06:53Z",
+        "run": "2027-01-01T20:05:00Z",
         "checks": [
           "fixtures",
           "schema",
@@ -28133,11 +28493,7 @@
         ],
         "waiver": null
       },
-      "review": {
-        "by": "inspector",
-        "verdict": "pass",
-        "notes": "Pass with notes (work order 037, 2026-11-05): inspector's review at 9d0ea17, no fails. File unchanged from 9d0ea17 to a8d52b5, checked with git. Not approved. Note-text fixes pending for the draftsman, no numbers affected."
-      },
+      "review": null,
       "approved_by": null,
       "approved_at": null,
       "history": [
@@ -28300,6 +28656,16 @@
           "at": "2026-11-06T00:07:49Z",
           "status": "reviewed",
           "by": "inspector"
+        },
+        {
+          "at": "2027-01-01T20:05:00Z",
+          "status": "drafted",
+          "by": "claude"
+        },
+        {
+          "at": "2027-01-01T20:05:00Z",
+          "status": "validated",
+          "by": "validators"
         }
       ],
       "retirement": null

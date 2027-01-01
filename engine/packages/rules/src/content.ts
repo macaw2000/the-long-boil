@@ -5,6 +5,7 @@
 
 import { PIECE_SLOTS, type Armour, type CombatConstants, type DropTable, type Monster, type Piece, type PieceSlot, type Tool, type Weapon } from "./combat.js";
 import type { CrawlTerms } from "./crawlways.js";
+import type { DenTerms } from "./den.js";
 import type { TrialTerms } from "./trials.js";
 import type { CogShop } from "./shop.js";
 import type { RoadSection, Scene } from "./story.js";
@@ -67,6 +68,8 @@ export interface Content {
   crawlways: CrawlTerms | null;
   /** The Guild Trials (work order 058), or null in content without them. */
   trials: TrialTerms | null;
+  /** Scrapjaw's Den (work order 059), or null in content without it. */
+  den: DenTerms | null;
 }
 
 export interface CurveRow {
@@ -80,6 +83,8 @@ export interface GearEntry {
   style?: string;
   skill?: string;
   level_required: number;
+  /** Won, never made: left out of the gear a Tinker of a level is measured by (work order 059). */
+  won?: boolean;
   stats_by_calibration: ({ power?: number; accuracy?: number; armour?: number; speed_percent?: number } | null)[];
 }
 
@@ -108,6 +113,7 @@ export interface ContentSources {
   shop?: CogShop | null;
   crawlways?: CrawlTerms | null;
   trials?: TrialTerms | null;
+  den?: DenTerms | null;
 }
 
 function index<T>(rows: T[], key: (row: T) => string, what: string): Map<string, T> {
@@ -148,6 +154,7 @@ export function buildContent(sources: ContentSources): Content {
       level_required: entry.level_required,
       armour: entry.stats_by_calibration[0]?.armour ?? 0,
       accuracy: entry.stats_by_calibration[0]?.accuracy ?? 0,
+      ...(entry.won ? { won: true } : {}),
     }));
   const tools: Tool[] = (sources.gear ?? [])
     .filter((entry) => entry.slot === "tool" && entry.skill)
@@ -192,5 +199,6 @@ export function buildContent(sources: ContentSources): Content {
     shop: sources.shop ?? null,
     crawlways: sources.crawlways ?? null,
     trials: sources.trials ?? null,
+    den: sources.den ?? null,
   };
 }

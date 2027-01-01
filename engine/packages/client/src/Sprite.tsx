@@ -19,8 +19,16 @@ const SCENE_HEIGHT = 192; // the 64-pixel backgrounds at 3x
 const FLOOR = 150; // where feet stand, in scene pixels
 
 /** An item's icon, or a riveted crate for anything not drawn yet. */
+/** The Den's things wear the nearest icon there is until they are drawn (work order 059). */
+const STANDS_IN: Record<string, string> = {
+  "item.rustmoor.den_key": "item.rustmoor.brass_key",
+  "item.rustmoor.dinner_lid_helm": "item.rustmoor.visored_sallet",
+  "item.rustmoor.den_plate_coat": "item.rustmoor.ribbed_cuirass",
+  "item.rustmoor.scrapjaws_tooth": "item.rustmoor.garnet_pendulum",
+};
+
 export function ItemIcon({ item, size = 24 }: { item: string; size?: number }) {
-  const source = icons[item] ?? icons.fallback;
+  const source = icons[item] ?? icons[STANDS_IN[item] ?? ""] ?? icons.fallback;
   return <Image source={source as number} style={{ width: size, height: size }} accessibilityIgnoresInvertColors />;
 }
 

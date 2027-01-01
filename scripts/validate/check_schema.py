@@ -45,7 +45,8 @@
   content/tuning/abilities.json and the Crawlways (tuning.crawlways/*) the one
   file content/tuning/crawlways.json (work orders 056 and 057). The Guild
   Trials (tuning.trials/*) are the one file content/tuning/trials.json
-  (work order 058).
+  (work order 058), and Scrapjaw's Den (tuning.den/*) the one file
+  content/tuning/den.json (work order 059).
 - The Tinker's looks (looks/*) are the one file content/looks/looks.json, and
   that file declares looks/* (work order 042).
 
@@ -97,6 +98,7 @@ SCHEMA_AT_PATH = (
     ("tuning.abilities/", "content/tuning/abilities.json"),
     ("tuning.crawlways/", "content/tuning/crawlways.json"),
     ("tuning.trials/", "content/tuning/trials.json"),
+    ("tuning.den/", "content/tuning/den.json"),
     ("looks/", "content/looks/looks.json"),
 )
 

@@ -220,6 +220,8 @@ class GearSet:
             if slot == gearlib.TOOL:
                 self.tools += 1
                 continue
+            if e.get("won"):
+                continue  # won and never made (work order 059): no one is measured against it
             for n, row in enumerate(e["stats_by_calibration"]):
                 if row is None:
                     continue

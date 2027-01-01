@@ -158,7 +158,7 @@ function KitPanel({ view, onKit }: { view: CrawlView; onKit: (kit: Kit) => void 
   return (
     <View style={ui.panel}>
       <Text style={ui.heading}>Your kit</Text>
-      <Text style={ui.muted}>Two attacks and a guard. You use them yourself as they come ready, and you can change them whenever you like. They count only in here.</Text>
+      <Text style={ui.muted}>Two attacks and a guard. You use them yourself as they come ready, and you can change them whenever you like. They count here, in the Guild Trials and in Scrapjaw's Den.</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
         <View style={{ flex: 1, minWidth: 250, gap: 6 }}>
           <Text style={ui.muted}>{`Attacks: ${kit.attacks.length} of 2`}</Text>
@@ -186,6 +186,7 @@ function figure(ability: Ability, rank: number): string {
   const at = atRank(ability, rank);
   const percent = (share: number) => `${Math.round(share * 1000) / 10}%`;
   if (at.key === "brace") return `stops ${percent(1 - at.taken!)}`;
+  if (at.key === "vent") return rank ? `stops the next hit, then ${percent(1 - at.taken!)} of the rest for ${at.lasts_s}s` : "stops the next hit";
   if (at.key === "patch") return `heals ${percent(at.heals!)}`;
   if (at.key === "rivet") return `${percent(at.swing!)}, then ${percent(at.bleed!)} five times`;
   return `hits for ${percent(at.swing!)}`;
@@ -199,7 +200,7 @@ function LampSeller({ view, busy, onBuy }: { view: CrawlView; busy: boolean; onB
         <Text style={ui.heading}>The lamp-seller</Text>
         <Text style={[ui.text, { color: colors.brass }]}>{plural(view.tokens, "Lamp Token")}</Text>
       </View>
-      <Text style={ui.muted}>Takes tokens, never Crowns or Cogs. A rank makes an ability stronger for good, down here and nowhere else.</Text>
+      <Text style={ui.muted}>Takes tokens, never Crowns or Cogs. A rank makes an ability stronger for good, wherever your kit goes: down here, in the Guild Trials and in the Den.</Text>
       {view.abilities.map((ability) => {
         const rank = view.ranks[ability.key] ?? 0;
         const cost = view.rankCosts[rank];

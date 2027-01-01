@@ -11,7 +11,7 @@ import type { Content, Tinker } from "./api";
 import { levelProgress, titleCase } from "./format";
 import { Glow } from "./Glow";
 import { opensWhen } from "./Guide";
-import { CRAWL, FIGHT, SKILL_ORDER } from "./jobs";
+import { CRAWL, DEN, FIGHT, SKILL_ORDER } from "./jobs";
 import { Badge } from "./Juice";
 import { SkillIcon } from "./SkillView";
 import { UiIcon } from "./Sprite";
@@ -32,13 +32,13 @@ export function skillsOf(content: Content): string[] {
   const present = new Set(content.actions.map((action) => action.skill));
   const ordered = SKILL_ORDER.filter((skill) => present.has(skill));
   const rest = [...present].filter((skill) => !ordered.includes(skill)).sort();
-  return [...ordered, ...rest, FIGHT, CRAWL];
+  return [...ordered, ...rest, FIGHT, CRAWL, DEN];
 }
 
 const placeName = (place: string) => (place === "shop" ? "Cog Shop" : titleCase(place));
-/** The rows with no level of their own: the fights and the Crawlways. */
-const PAGES = [FIGHT, CRAWL];
-const skillName = (skill: string) => (skill === FIGHT ? "Fight" : titleCase(skill));
+/** The rows with no level of their own: the fights, the Crawlways and the Den. */
+const PAGES = [FIGHT, CRAWL, DEN];
+const skillName = (skill: string) => (skill === FIGHT ? "Fight" : skill === DEN ? "Scrapjaw's Den" : titleCase(skill));
 
 export function SideNav({
   content,
@@ -338,7 +338,7 @@ export function SkillStrip({
             )}
             {!open && <UiIcon name="locked" size={14} />}
             {open && <Text style={[ui.muted, { fontSize: 11, color: active ? colors.brass : colors.muted }]}>
-              {skill === FIGHT ? "Fight" : skill === CRAWL ? "Crawl" : guided === key ? titleCase(skill) : String(level)}
+              {skill === FIGHT ? "Fight" : skill === CRAWL ? "Crawl" : skill === DEN ? "Den" : guided === key ? titleCase(skill) : String(level)}
             </Text>}
           </Pressable>
           </Glow>
