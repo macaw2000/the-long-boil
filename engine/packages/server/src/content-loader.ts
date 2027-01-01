@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { buildContent, readCogShop, readLooks, type Action, type Content, type CurveRow, type Looks } from "@long-boil/rules";
+import { buildContent, readCogShop, readCrawlways, readLooks, type Action, type Content, type CurveRow, type Looks } from "@long-boil/rules";
 import type { ReminderWords } from "./reminders.js";
 
 export interface StartStack {
@@ -138,6 +138,9 @@ export function loadContent(dir = DEFAULT_CONTENT_DIR): GameContent {
       workOrders: existsSync(workOrderDir) ? listJson(workOrderDir).map(readJson) : [],
       grocer: [...economy].filter(([, terms]) => terms.grocerPrice !== null).map(([item]) => item),
       shop,
+      crawlways: existsSync(join(dir, "tuning", "crawlways.json"))
+        ? readCrawlways(readJson(join(dir, "tuning", "abilities.json")), readJson(join(dir, "tuning", "crawlways.json")))
+        : null,
     }),
     start: { inventory: start.inventory, crowns: start.crowns },
     guide: guideSteps(dir),

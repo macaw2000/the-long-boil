@@ -7,7 +7,7 @@
 // Admins (auth.ts) may use the /dev routes and skip the trading gate.
 
 import cors from "@fastify/cors";
-import { PURCHASES, type Purchase } from "@long-boil/rules";
+import { PURCHASES, type Kit, type Purchase } from "@long-boil/rules";
 import websocket from "@fastify/websocket";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import Fastify, { type FastifyInstance } from "fastify";
@@ -17,6 +17,7 @@ import { Unauthorized, tokenOf, type Auth } from "./auth.js";
 import { guildActivity, mutedAccounts, recentChat, say, setMute, whisperInbox, whisperTo } from "./chat.js";
 import type { GameContent } from "./content-loader.js";
 import type { Db } from "./db.js";
+import { readCrawl, runCrawl, setKit } from "./crawlways.js";
 import { chooseSeal, discardOffer, readDesk, turnIn } from "./work_orders.js";
 import {
   acceptApplication,
@@ -776,6 +777,23 @@ export function buildApi({
   app.delete<{ Params: { id: string; offer: string } }>("/tinkers/:id/work-orders/:offer", async (request) =>
     discardOffer(db, content, Number(request.params.id), Number(request.params.offer), now(), gate(request)),
   );
+
+  // The Crawlways (work order 057): a look, the kit, and a run, which settles at once.
+  app.get<{ Params: { id: string } }>("/tinkers/:id/crawl", async (request) => readCrawl(db, content, Number(request.params.id), now()));
+  app.put<{ Params: { id: string }; Body: Kit }>(
+    "/tinkers/:id/crawl/kit",
+    {
+      schema: {
+        body: {
+          type: "object",
+          required: ["attacks", "guard", "dial"],
+          properties: { attacks: { type: "array", maxItems: 2, items: { type: "string" } }, guard: { type: ["string", "null"] }, dial: { type: "integer" } },
+        },
+      },
+    },
+    async (request) => setKit(db, content, Number(request.params.id), request.body, now()),
+  );
+  app.post<{ Params: { id: string } }>("/tinkers/:id/crawl", async (request) => runCrawl(db, content, Number(request.params.id), now()));
 
   // Guilds (milestone 10). Every change tells the other Tinkers it touched, so their screens and guild chat follow.
   const guildDone = (id: number, outcome: GuildOutcome) => {

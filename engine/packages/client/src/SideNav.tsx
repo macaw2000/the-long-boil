@@ -11,7 +11,7 @@ import type { Content, Tinker } from "./api";
 import { levelProgress, titleCase } from "./format";
 import { Glow } from "./Glow";
 import { opensWhen } from "./Guide";
-import { FIGHT, SKILL_ORDER } from "./jobs";
+import { CRAWL, FIGHT, SKILL_ORDER } from "./jobs";
 import { Badge } from "./Juice";
 import { SkillIcon } from "./SkillView";
 import { UiIcon } from "./Sprite";
@@ -32,10 +32,12 @@ export function skillsOf(content: Content): string[] {
   const present = new Set(content.actions.map((action) => action.skill));
   const ordered = SKILL_ORDER.filter((skill) => present.has(skill));
   const rest = [...present].filter((skill) => !ordered.includes(skill)).sort();
-  return [...ordered, ...rest, FIGHT];
+  return [...ordered, ...rest, FIGHT, CRAWL];
 }
 
 const placeName = (place: string) => (place === "shop" ? "Cog Shop" : titleCase(place));
+/** The rows with no level of their own: the fights and the Crawlways. */
+const PAGES = [FIGHT, CRAWL];
 const skillName = (skill: string) => (skill === FIGHT ? "Fight" : titleCase(skill));
 
 export function SideNav({
@@ -80,7 +82,7 @@ export function SideNav({
         const entry = tinker.skills.find((candidate) => candidate.skill === skill);
         const level = entry?.level ?? 1;
         const open = shown(key);
-        const progress = !open || skill === FIGHT ? null : levelProgress(content, entry?.xp ?? 0, level);
+        const progress = !open || PAGES.includes(skill) ? null : levelProgress(content, entry?.xp ?? 0, level);
         const busy = working !== undefined && (content.actions.find((action) => action.id === working)?.skill ?? FIGHT) === skill;
         return (
           <NavRow key={skill} locked={open ? undefined : { name: skillName(skill), when: opensWhen(key, tinker.jobsDone) }} active={place === key} lit={lit.has(key)} guided={guided === key} onPress={() => onPlace(key)} badge={badges[key]}>
@@ -89,10 +91,10 @@ export function SideNav({
               <View style={{ flex: 1, gap: 3 }}>
                 <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                   <Text style={[ui.text, { color: place === key ? colors.brass : colors.ink }]}>
-                    {skill === FIGHT ? "Fight" : titleCase(skill)}
+                    {skillName(skill)}
                     {busy ? <Text style={{ color: colors.verdigris }}> ●</Text> : null}
                   </Text>
-                  {open && skill !== FIGHT && <Text style={ui.number}>{level}</Text>}
+                  {open && !PAGES.includes(skill) && <Text style={ui.number}>{level}</Text>}
                 </View>
                 {progress && (
                   <View style={{ height: 3, borderRadius: 2, backgroundColor: colors.soot, overflow: "hidden" }}>
@@ -313,7 +315,7 @@ export function SkillStrip({
               if (open) onPlace(key);
             }}
             accessibilityRole="tab"
-            accessibilityLabel={!open ? `${skillName(skill)}, locked. ${opensWhen(key, tinker.jobsDone)}` : skill === FIGHT ? "Fight" : `${titleCase(skill)}, level ${level}`}
+            accessibilityLabel={!open ? `${skillName(skill)}, locked. ${opensWhen(key, tinker.jobsDone)}` : PAGES.includes(skill) ? skillName(skill) : `${titleCase(skill)}, level ${level}`}
             accessibilityState={{ selected: active, disabled: !open }}
             style={{
               alignItems: "center",
@@ -336,7 +338,7 @@ export function SkillStrip({
             )}
             {!open && <UiIcon name="locked" size={14} />}
             {open && <Text style={[ui.muted, { fontSize: 11, color: active ? colors.brass : colors.muted }]}>
-              {skill === FIGHT ? "Fight" : guided === key ? titleCase(skill) : String(level)}
+              {skill === FIGHT ? "Fight" : skill === CRAWL ? "Crawl" : guided === key ? titleCase(skill) : String(level)}
             </Text>}
           </Pressable>
           </Glow>

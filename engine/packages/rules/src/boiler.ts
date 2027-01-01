@@ -705,13 +705,13 @@ export function setQueue(state: TinkerState, queue: QueueEntry[], slots = QUEUE_
 }
 
 /** The armour piece the Tinker wears and still holds, if any. */
-function worn(state: TinkerState, content: Content): Armour | undefined {
+export function worn(state: TinkerState, content: Content): Armour | undefined {
   const armour = state.armour ? content.armours.get(state.armour) : undefined;
   return armour && (state.inventory[armour.item] ?? 0) > 0 ? armour : undefined;
 }
 
 /** The pieces worn in the six combat-level slots that the Tinker still holds. */
-function wornPieces(state: TinkerState, content: Content): Piece[] {
+export function wornPieces(state: TinkerState, content: Content): Piece[] {
   return Object.values(state.worn)
     .map((item) => held(state, content.pieces.get(item)))
     .filter((piece): piece is Piece => piece !== undefined);

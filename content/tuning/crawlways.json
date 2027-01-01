@@ -1,0 +1,20 @@
+{
+  "schema": "tuning.crawlways/1",
+  "id": "tuning.global.crawlways",
+  "revision": 1,
+  "opens_at_combat_level": 5,
+  "rooms_per_floor": 5,
+  "levels_per_floor": 2,
+  "floors": 50,
+  "strength": 0.75,
+  "lean": { "kinds": 2, "weight": 3 },
+  "lamps": { "held": 3, "every_hours": 8 },
+  "start_below_best": 3,
+  "tokens": { "floor": 1, "one_more_every_floors": 5 },
+  "lessons": [
+    { "title": "A nest in the lagging", "rooms": ["nest", "nest", "nest"], "level": 5, "strength": 0.8, "line": "Four at a time. Put Sweep in an attack slot and see what it does to a crowd." },
+    { "title": "A plated one on the stair", "rooms": ["plated", "plated"], "level": 5, "strength": 0.9, "line": "Its plate turns aside most of a swing. One very large swing still counts: try Haymaker." },
+    { "title": "The brute at the hatch", "rooms": ["brute", "brute", "brute"], "level": 5, "strength": 0.9, "line": "Slow, and it hurts. Set Brace as your guard, and keep Haymaker." }
+  ],
+  "derivation": "Work order 057 (31 December 2026), with Jeremy's yes to its defaults the same day: one lamp every 8 hours and three held, combat level 5, the name."
+}

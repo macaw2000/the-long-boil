@@ -55,6 +55,8 @@ export interface TinkerView {
   story: StorySummary;
   /** Work Orders waiting on the desk, as last brought up to date; for the tab's badge. */
   workOrders: number;
+  /** Lamps ready for the Crawlways. */
+  lamps: number;
   /** How the Tinker looks (work order 042); `picked` is false until the player has chosen a body. */
   look: rules.Wearing & { picked: boolean };
 }
@@ -384,7 +386,7 @@ function waitingOrders(desk: rules.WorkOrderState, now: number): number {
 
 export async function view(tx: Tx, tinkerId: number, content: GameContent, now = Date.now()): Promise<TinkerView> {
   const row = (
-    await tx.query("SELECT id, name, crowns, cogs, progress_ms, steam_until, resolved_to, work_orders, jobs_done, body, outfit, backdrop, firsts FROM tinkers WHERE id = $1", [tinkerId])
+    await tx.query("SELECT id, name, crowns, cogs, progress_ms, steam_until, resolved_to, work_orders, crawl, jobs_done, body, outfit, backdrop, firsts FROM tinkers WHERE id = $1", [tinkerId])
   ).rows[0];
   const loaded = await lockAndLoad(tx, tinkerId);
   const storyNow = await loadStory(tx, tinkerId);
@@ -425,6 +427,7 @@ export async function view(tx: Tx, tinkerId: number, content: GameContent, now =
     stayJobsLeft: rules.stayJobsLeft(storyNow),
     story: summarizeStory(storyNow, loaded.state, content, now),
     workOrders: waitingOrders(row.work_orders as rules.WorkOrderState, now),
+    lamps: content.rules.crawlways ? rules.refreshCrawl(row.crawl, content.rules.crawlways, now).lamps : 0,
     look: { ...wearing(content, row), picked: row.body !== null },
   };
 }
@@ -502,7 +505,7 @@ export async function resetTinker(db: Db, content: GameContent, tinkerId: number
       `UPDATE tinkers SET crowns = $2, progress_ms = 0, resolved_to = $3, steam_until = $4, content_version = $5,
          weapon = NULL, armour = NULL, worn = '{}', tools = '{}', head_tool = 0, ration_debt = 0, pity = '{}', bosses_beaten = '[]',
          nerve = $6, nerve_at = $7, post_at = $8, hand = '[]', needle_at = '{}', check_in_at = NULL,
-         answered = '[]', played_at = '{}', work_orders = DEFAULT, guide = NULL, jobs_done = 0, head_boosted = false, name = $9,
+         answered = '[]', played_at = '{}', work_orders = DEFAULT, crawl = DEFAULT, guide = NULL, jobs_done = 0, head_boosted = false, name = $9,
          hot_goes = DEFAULT, hot_until = DEFAULT, head_hot = false, first_kills = '[]', firsts = '[]',
          outfit = CASE WHEN outfit = ANY($10::text[]) THEN outfit END, backdrop = CASE WHEN backdrop = ANY($10::text[]) THEN backdrop END
        WHERE id = $1`,

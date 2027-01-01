@@ -4,6 +4,7 @@
 // and later from AWS AppConfig.
 
 import { PIECE_SLOTS, type Armour, type CombatConstants, type DropTable, type Monster, type Piece, type PieceSlot, type Tool, type Weapon } from "./combat.js";
+import type { CrawlTerms } from "./crawlways.js";
 import type { CogShop } from "./shop.js";
 import type { RoadSection, Scene } from "./story.js";
 import type { WorkOrder } from "./work_orders.js";
@@ -61,6 +62,8 @@ export interface Content {
   grocer: ReadonlySet<string>;
   /** The Cog Shop's terms, or null in content that has no shop. */
   shop: CogShop | null;
+  /** The Crawlways and the kit they are climbed with (work orders 056 and 057), or null in content without them. */
+  crawlways: CrawlTerms | null;
 }
 
 export interface CurveRow {
@@ -100,6 +103,7 @@ export interface ContentSources {
   workOrders?: WorkOrder[];
   grocer?: string[];
   shop?: CogShop | null;
+  crawlways?: CrawlTerms | null;
 }
 
 function index<T>(rows: T[], key: (row: T) => string, what: string): Map<string, T> {
@@ -182,5 +186,6 @@ export function buildContent(sources: ContentSources): Content {
     workOrders: index(sources.workOrders ?? [], (order) => order.id, "work order id"),
     grocer: new Set(sources.grocer ?? []),
     shop: sources.shop ?? null,
+    crawlways: sources.crawlways ?? null,
   };
 }

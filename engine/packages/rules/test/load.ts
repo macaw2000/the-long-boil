@@ -1,7 +1,7 @@
 // Test helper: builds Content from the real files in content/.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { buildContent, readCogShop, type Content } from "../src/index.js";
+import { buildContent, readCogShop, readCrawlways, type Content } from "../src/index.js";
 
 const CONTENT_DIR = join(import.meta.dirname, "../../../../content");
 
@@ -44,5 +44,6 @@ export function loadRealContent(): Content {
       .filter(([, terms]) => (terms as { grocer_price?: number | null }).grocer_price != null)
       .map(([item]) => item),
     shop: readCogShop(readJson(join(CONTENT_DIR, "tuning", "cog-shop.json"))),
+    crawlways: readCrawlways(readJson(join(CONTENT_DIR, "tuning", "abilities.json")), readJson(join(CONTENT_DIR, "tuning", "crawlways.json"))),
   });
 }

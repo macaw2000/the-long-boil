@@ -1,6 +1,7 @@
 // The server's HTTP API, as the client sees it. The shapes mirror
 // packages/server/src/tinkers.ts and packages/rules/src/ledger.ts.
 
+import type { Ability, AbilityKey, CrawlRun, FoeKind, Kit } from "@long-boil/rules";
 import { bearerToken } from "./auth";
 
 const BASE = process.env.EXPO_PUBLIC_API_URL ?? "http://127.0.0.1:3000";
@@ -180,6 +181,8 @@ export interface Tinker {
   };
   /** Work Orders waiting on the desk. */
   workOrders: number;
+  /** Lamps ready for the Crawlways. */
+  lamps: number;
   /** How the Tinker looks; `picked` is false until the player has chosen a body. */
   look: Wearing & { picked: boolean };
 }
@@ -343,6 +346,30 @@ export interface WorkOrderDesk {
 }
 
 export type DeskOutcome = Outcome & { desk: WorkOrderDesk };
+
+/** The Crawlways as one Tinker sees them (packages/server/src/crawlways.ts). */
+export interface CrawlView {
+  opensAt: number;
+  level: number;
+  refusal: string | null;
+  lamps: number;
+  lampsHeld: number;
+  lampAt: string | null;
+  lessons: { done: number; of: number; next: { title: string; line: string; rooms: FoeKind[] } | null };
+  weekEnds: string;
+  lean: FoeKind[];
+  best: number;
+  deepest: number;
+  from: number;
+  ahead: { floor: number; rooms: FoeKind[]; tokens: number }[];
+  tokens: number;
+  kit: Kit;
+  abilities: Ability[];
+  foes: { kind: FoeKind; name: string; monster: string; line: string; advice: string; answers: AbilityKey[]; count: number }[];
+  dial: { min: number; max: number };
+}
+
+export type CrawlOutcome = Outcome & { crawl: CrawlView; run: CrawlRun | null };
 
 export type Purchase = "queue_slot" | "boiler_upgrade" | "night_lamp" | "boiler_boost";
 
@@ -716,6 +743,9 @@ export const api = {
     request<StoryOutcome>("POST", `/tinkers/${id}/story`, { kind, scene, option }),
   discard: (id: number, letter: string) => request<StoryOutcome>("DELETE", `/tinkers/${id}/letters/${encodeURIComponent(letter)}`),
   payDebt: (id: number, debt: string) => request<StoryOutcome>("POST", `/tinkers/${id}/debts/${encodeURIComponent(debt)}`),
+  crawl: (id: number) => request<CrawlOutcome>("GET", `/tinkers/${id}/crawl`),
+  runCrawl: (id: number) => request<CrawlOutcome>("POST", `/tinkers/${id}/crawl`),
+  setKit: (id: number, kit: Kit) => request<CrawlOutcome>("PUT", `/tinkers/${id}/crawl/kit`, kit),
   desk: (id: number) => request<DeskOutcome>("GET", `/tinkers/${id}/work-orders`),
   chooseSeal: (id: number, offer: number, order: string) => request<DeskOutcome>("POST", `/tinkers/${id}/work-orders/${offer}/choose`, { order }),
   turnIn: (id: number, offer: number) => request<DeskOutcome>("POST", `/tinkers/${id}/work-orders/${offer}/turn-in`),

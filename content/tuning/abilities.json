@@ -1,0 +1,22 @@
+{
+  "schema": "tuning.abilities/1",
+  "id": "tuning.global.abilities",
+  "revision": 1,
+  "abilities": [
+    { "key": "sweep", "name": "Sweep", "slot": "attack", "every_s": 9, "combat_level": 3, "swing": 1.2, "line": "Hits every foe at once, a little harder than a swing." },
+    { "key": "haymaker", "name": "Haymaker", "slot": "attack", "every_s": 12, "combat_level": 5, "swing": 3, "line": "Hits one foe three times as hard as a swing." },
+    { "key": "rivet", "name": "Rivet", "slot": "attack", "every_s": 15, "combat_level": 12, "swing": 0.6, "bleed": 0.5, "bleeds": 5, "line": "A light hit that goes on hurting for five swings, straight through plate." },
+    { "key": "brace", "name": "Brace", "slot": "guard", "every_s": 15, "combat_level": 3, "swing": 1, "taken": 0.35, "lasts_s": 6, "line": "Swing, and shrug off most of what lands for six seconds." },
+    { "key": "patch", "name": "Patch Up", "slot": "guard", "every_s": 30, "combat_level": 8, "heals": 0.17, "line": "Give up a swing to win back a sixth of your health." },
+    { "key": "vent", "name": "Vent", "slot": "guard", "every_s": 15, "combat_level": 15, "swing": 1, "line": "Swing in a burst of steam. Every foe loses its next hit." }
+  ],
+  "foes": [
+    { "kind": "brute", "name": "Brute", "monster": "monster.rustmoor.rust_rat_gaffer", "count": 1, "hp": 9, "hit": 0.085, "interval_s": 6, "plate": 0, "answers": ["haymaker"], "line": "One of them, slow, and every hit is a hard one.", "advice": "It hits hard and seldom. Put it down sooner with Haymaker, and Brace for the blows." },
+    { "kind": "nest", "name": "Nest", "monster": "monster.rustmoor.rust_rat_runt", "count": 4, "hp": 2.6, "hit": 0.016, "interval_s": 3, "plate": 0, "answers": ["sweep"], "line": "Four of them, weak, and all biting at once.", "advice": "One swing at a time, the other three keep biting. Sweep hits all four." },
+    { "kind": "plated", "name": "Plated", "monster": "monster.rustmoor.rust_rat_tinplate", "count": 1, "hp": 6, "hit": 0.07, "interval_s": 6, "plate": 0.6, "answers": ["rivet", "haymaker"], "line": "One of them, in plate that turns aside most of a swing.", "advice": "Plate turns aside most of a swing. Rivet goes straight through it; until you have that, Haymaker is the best of the rest." },
+    { "kind": "biters", "name": "Biters", "monster": "monster.rustmoor.rust_rat_scrounger", "count": 2, "hp": 4.5, "hit": 0.03, "interval_s": 3, "plate": 0, "answers": ["sweep"], "line": "A pair of them, and quick.", "advice": "Two at a time and never still. Sweep catches both, and a guard takes the edge off." }
+  ],
+  "hit_chance": 0.75,
+  "dial": { "min": 30, "max": 80, "usual": 60 },
+  "derivation": "Work order 056's table and its prototype (31 December 2026). hp is in the reference Tinker's mean swings and hit in shares of their full health, both before content/tuning/crawlways.json strength. Brace is 35% and Patch Up 17%, where the order has 30% and 16%: in the real simulator (scripts/sim/crawl.mjs) Brace at 30% was in the best kit almost everywhere."
+}

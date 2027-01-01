@@ -21,7 +21,8 @@ import { Inspect } from "./Inspect";
 import { drawnBodies } from "./looks";
 import { BodyPick, Wardrobe } from "./Wardrobe";
 import { JOBS_CREDIT, skillOpen } from "@long-boil/rules";
-import { jobTitle, skillOf, startFirst } from "./jobs";
+import { Crawlways } from "./Crawlways";
+import { CRAWL, CRAWL_LEVEL, combatLevelOf, jobTitle, skillOf, startFirst } from "./jobs";
 import { CanisterDrop, Floaters, LevelUps, ScaldVignette, useFloaters, useLevelUps } from "./Juice";
 import { Leaderboards } from "./Leaderboards";
 import { Ledger, STALL_REASONS } from "./Ledger";
@@ -513,8 +514,10 @@ export function Workshop({ content, tinkerId, admin, onLeave }: { content: Conte
   const social = (feature: string) =>
     (feature === "guild" && Boolean(guildView && (guildView.guild || guildView.invites.length))) || (feature === "chat" && Boolean(guildView?.guild));
   const shown = (feature: string) =>
+    // The Crawlways wait for the first sitting to end and for the levels their rooms ask.
+    (feature !== `skill:${CRAWL}` || (opened("guild") && combatLevelOf(tinker) >= CRAWL_LEVEL)) &&
     (!feature.startsWith("skill:") || skillOpen(feature.slice("skill:".length), tinker.story.qualities)) &&
-    (feature === place || opened(feature as Place) || social(feature));
+    (feature === place || opened(feature as Place) || social(feature) || feature === `skill:${CRAWL}`);
 
   const head = tinker.queue[0];
   const headSeconds = head
@@ -602,6 +605,7 @@ export function Workshop({ content, tinkerId, admin, onLeave }: { content: Conte
         (noticeAt && noticeAt !== noticeSeen && place !== "guild" ? 1 : 0),
       tone: colors.verdigris,
     },
+    [`skill:${CRAWL}`]: { count: tinker.lamps, tone: colors.verdigris },
     chat: place === "chat" ? undefined : { count: chat.unread + trade.unread + help.unread + recruit.unread + guildChat.unread + whispers.unread, tone: colors.verdigris },
   };
   // A place the guide has opened and the player has not yet visited says so.
@@ -654,7 +658,9 @@ export function Workshop({ content, tinkerId, admin, onLeave }: { content: Conte
 
   const skillPlace = place.startsWith("skill:") ? place.slice("skill:".length) : null;
   const page =
-    skillPlace !== null ? (
+    skillPlace === CRAWL ? (
+      <Crawlways tinkerId={tinkerId} now={now} onOutcome={apply} />
+    ) : skillPlace !== null ? (
       <SkillView
         key={skillPlace}
         skill={skillPlace}

@@ -41,6 +41,9 @@
 - The Cog Shop's terms (tuning.cog_shop/*) are the one file
   content/tuning/cog-shop.json, and that file declares tuning.cog_shop/*
   (GDD section 8).
+- The abilities (tuning.abilities/*) are the one file
+  content/tuning/abilities.json and the Crawlways (tuning.crawlways/*) the one
+  file content/tuning/crawlways.json (work orders 056 and 057).
 - The Tinker's looks (looks/*) are the one file content/looks/looks.json, and
   that file declares looks/* (work order 042).
 
@@ -89,6 +92,8 @@ SCHEMA_AT_PATH = (
     ("road/", "content/road/road.json"),
     ("email/", "content/email/boiler_reminder.json"),
     ("tuning.cog_shop/", "content/tuning/cog-shop.json"),
+    ("tuning.abilities/", "content/tuning/abilities.json"),
+    ("tuning.crawlways/", "content/tuning/crawlways.json"),
     ("looks/", "content/looks/looks.json"),
 )
 

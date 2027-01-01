@@ -20,6 +20,11 @@ export const SPANS: { label: string; seconds: number }[] = [
 /** The skills that have jobs, in the order a new Tinker meets them, then the fights. */
 export const SKILL_ORDER = ["prospecting", "smithing", "tinkering", "cooking", "scavenging"];
 export const FIGHT = "fight";
+/** The Crawlways sit with the skills in the nav, after the fights, but are a page of their own. */
+export const CRAWL = "crawlways";
+/** The combat level they open at (content/tuning/crawlways.json, which the server holds to). */
+export const CRAWL_LEVEL = 5;
+export const combatLevelOf = (tinker: Tinker) => Math.max(1, ...tinker.skills.filter((entry) => ["melee", "marksmanship", "aetherics"].includes(entry.skill)).map((entry) => entry.level));
 
 const NOT_READY: Record<string, string> = {
   no_weapon: "equip a weapon first",

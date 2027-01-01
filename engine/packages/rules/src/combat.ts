@@ -126,11 +126,17 @@ export function maxHp(c: CombatConstants, fighter: Fighter): number {
   return c.HP_BASE! + c.HP_PER_VITALITY! * fighter.vitality;
 }
 
+export const critChance = (c: CombatConstants, f: Fighter) => Math.min(c.CRIT_CHANCE_CAP!, c.CRIT_CHANCE_PER_PRECISION! * f.precision);
+export const accuracyOf = (f: Fighter) => f.styleLevel + f.precision + f.weapon.accuracy + f.accuracy;
+export const hitChance = (c: CombatConstants, accuracy: number, evasion: number) =>
+  Math.min(c.HIT_CHANCE_MAX!, Math.max(c.HIT_CHANCE_MIN!, c.HIT_CHANCE_BASE! + c.HIT_CHANCE_PER_POINT! * (accuracy - evasion)));
+/** The most one swing can do, before a weakness or a crit. */
+export const topHit = (c: CombatConstants, f: Fighter) => (f.weapon.power + c.DAMAGE_PER_STYLE_LEVEL! * f.styleLevel) * (1 + c.PRESSURE_DAMAGE_PER_LEVEL! * f.pressure);
+
 function playerSwing(c: CombatConstants, f: Fighter, m: Monster) {
-  const crit = Math.min(c.CRIT_CHANCE_CAP!, c.CRIT_CHANCE_PER_PRECISION! * f.precision);
-  const accuracy = f.styleLevel + f.precision + f.weapon.accuracy + f.accuracy;
-  const hit = Math.min(c.HIT_CHANCE_MAX!, Math.max(c.HIT_CHANCE_MIN!, c.HIT_CHANCE_BASE! + c.HIT_CHANCE_PER_POINT! * (accuracy - m.evasion)));
-  let top = (f.weapon.power + c.DAMAGE_PER_STYLE_LEVEL! * f.styleLevel) * (1 + c.PRESSURE_DAMAGE_PER_LEVEL! * f.pressure);
+  const crit = critChance(c, f);
+  const hit = hitChance(c, accuracyOf(f), m.evasion);
+  let top = topHit(c, f);
   if (f.weapon.style === m.weakness) top *= c.WEAKNESS_MULTIPLIER!;
   const mean = hit * (top / 2) * (1 + (c.CRIT_MULTIPLIER! - 1) * crit);
   const second = hit * ((top * top) / 3) * (1 - crit + c.CRIT_MULTIPLIER! ** 2 * crit);
@@ -180,7 +186,7 @@ export function planKill(c: CombatConstants, f: Fighter, m: Monster, heal: numbe
 }
 
 /** Of several, the one with the most of a stat, ties to the lower item id. */
-function best<T extends { item: string }>(rows: readonly T[], score: (row: T) => number): T | undefined {
+export function best<T extends { item: string }>(rows: readonly T[], score: (row: T) => number): T | undefined {
   let top: T | undefined;
   for (const row of rows) {
     const better = !top || score(row) > score(top) || (score(row) === score(top) && row.item < top.item);
@@ -190,7 +196,7 @@ function best<T extends { item: string }>(rows: readonly T[], score: (row: T) =>
 }
 
 /** The +0 pieces a Tinker of this combat level would reference: per slot, the most armour (the Charm, the most accuracy), from any zone. */
-function referencePieces(content: Content, combat: number): Piece[] {
+export function referencePieces(content: Content, combat: number): Piece[] {
   const pieces: Piece[] = [];
   for (const slot of PIECE_SLOTS) {
     const open = [...content.pieces.values()].filter((piece) => piece.slot === slot && piece.level_required <= combat);

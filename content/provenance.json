@@ -27341,6 +27341,76 @@
       "retirement": null
     },
     {
+      "id": "tuning.global.abilities",
+      "type": "tuning",
+      "path": "content/tuning/abilities.json",
+      "pointer": null,
+      "revision": 1,
+      "work_order": "docs/work-orders/056-a-kit-to-fight-with.md",
+      "status": "validated",
+      "drafted_by": "claude",
+      "model": "claude-opus-5-6",
+      "patch": null,
+      "validators": {
+        "result": "pass",
+        "run": "2027-01-01T01:29:19Z",
+        "checks": [
+          "fixtures",
+          "schema",
+          "provenance",
+          "xp_curve",
+          "references",
+          "pacing",
+          "drops",
+          "combat",
+          "start",
+          "qualities",
+          "story_graph",
+          "reveal",
+          "clearance",
+          "style",
+          "work_orders"
+        ],
+        "waiver": null
+      },
+      "review": null,
+      "approved_by": null,
+      "approved_at": null,
+      "history": [
+        {
+          "at": "2027-01-01T01:19:01Z",
+          "status": "drafted",
+          "by": "claude"
+        },
+        {
+          "at": "2027-01-01T01:19:02Z",
+          "status": "validated",
+          "by": "validators"
+        },
+        {
+          "at": "2027-01-01T01:28:06Z",
+          "status": "drafted",
+          "by": "claude"
+        },
+        {
+          "at": "2027-01-01T01:28:07Z",
+          "status": "validated",
+          "by": "validators"
+        },
+        {
+          "at": "2027-01-01T01:29:18Z",
+          "status": "drafted",
+          "by": "claude"
+        },
+        {
+          "at": "2027-01-01T01:29:19Z",
+          "status": "validated",
+          "by": "validators"
+        }
+      ],
+      "retirement": null
+    },
+    {
       "id": "tuning.global.cog_shop",
       "type": "tuning",
       "path": "content/tuning/cog-shop.json",
@@ -27618,6 +27688,56 @@
         },
         {
           "at": "2026-12-31T23:44:42Z",
+          "status": "validated",
+          "by": "validators"
+        }
+      ],
+      "retirement": null
+    },
+    {
+      "id": "tuning.global.crawlways",
+      "type": "tuning",
+      "path": "content/tuning/crawlways.json",
+      "pointer": null,
+      "revision": 1,
+      "work_order": "docs/work-orders/057-the-crawlways.md",
+      "status": "validated",
+      "drafted_by": "claude",
+      "model": "claude-opus-5-6",
+      "patch": null,
+      "validators": {
+        "result": "pass",
+        "run": "2027-01-01T01:19:02Z",
+        "checks": [
+          "fixtures",
+          "schema",
+          "provenance",
+          "xp_curve",
+          "references",
+          "pacing",
+          "drops",
+          "combat",
+          "start",
+          "qualities",
+          "story_graph",
+          "reveal",
+          "clearance",
+          "style",
+          "work_orders"
+        ],
+        "waiver": null
+      },
+      "review": null,
+      "approved_by": null,
+      "approved_at": null,
+      "history": [
+        {
+          "at": "2027-01-01T01:19:01Z",
+          "status": "drafted",
+          "by": "claude"
+        },
+        {
+          "at": "2027-01-01T01:19:02Z",
           "status": "validated",
           "by": "validators"
         }

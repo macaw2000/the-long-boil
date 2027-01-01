@@ -60,7 +60,7 @@ afterAll(async () => {
 
 describe("the migration, over Tinkers already playing", () => {
   it("keeps the share done of a kill under way, the hours queued, and every count", async () => {
-    expect(await migrate(db)).toEqual([MINE]);
+    expect((await migrate(db))[0]).toBe(MINE);
     const read = async (name: string) => {
       const tinker = (await db.query("SELECT progress_ms, jobs_done, pity FROM tinkers WHERE id = $1", [ids[name]])).rows[0];
       const queue = (await db.query("SELECT remaining FROM queue WHERE tinker_id = $1 ORDER BY slot", [ids[name]])).rows.map((row) => row.remaining);

@@ -26,8 +26,8 @@ export function contractWeek(at: number): number {
   return Math.floor((at - monday) / CONTRACT_WEEK_MS) * CONTRACT_WEEK_MS + monday;
 }
 
-/** A repeatable number from a string (FNV-1a), for drawing a guild's week. */
-function hash(text: string): number {
+/** A repeatable number from a string (FNV-1a), for drawing a week. */
+export function hash(text: string): number {
   let value = 0x811c9dc5;
   for (let at = 0; at < text.length; at++) {
     value ^= text.charCodeAt(at);
