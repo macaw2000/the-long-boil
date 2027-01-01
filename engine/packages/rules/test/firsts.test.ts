@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHECK_INS, STAY_JOBS, STAY_JOBS_FOR_SITTING, claimFirst, countCheckIn, countStay, firstsFor, newStory, newTinker, stayJobsLeft, type FirstsContext, type StoryState } from "../src/index.js";
+import { CHECK_INS, STAY_JOBS, STAY_JOBS_FOR_SITTING, claimFirst, claimReadyFirsts, countCheckIn, countStay, firstsFor, newStory, newTinker, stayJobsLeft, type FirstsContext, type StoryState } from "../src/index.js";
 import { loadRealContent } from "./load.js";
 
 const content = loadRealContent();
@@ -30,6 +30,16 @@ describe("firsts (work order 049)", () => {
     expect(() => claimFirst(earned, ["jobs_25"], "jobs_25")).toThrow();
     expect(() => claimFirst(earned, [], "jobs_100")).toThrow();
     expect(() => claimFirst(earned, [], "nothing")).toThrow();
+  });
+
+  it("claims every ready one together, leaving the paid and the open (work order 060)", () => {
+    const state = { ...newTinker({}, 0, 0, 1), skillXp: { tinkering: 16 } };
+    const earned = context({ state, jobsDone: 30 });
+    expect(claimReadyFirsts(earned, ["first_job"])).toEqual([
+      { first: "first_level", crowns: 5 },
+      { first: "jobs_25", crowns: 10 },
+    ]);
+    expect(() => claimReadyFirsts(earned, ["first_job", "first_level", "jobs_25"])).toThrow();
   });
 });
 

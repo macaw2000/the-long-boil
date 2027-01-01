@@ -443,6 +443,24 @@ describe("the first hour (work orders 045, 048 and 049)", () => {
     expect((await call("POST", `/tinkers/${created.id}/firsts/first_job/claim`)).status).toBe(400);
   });
 
+  it("pays every ready first in one claim, and none of them twice (work order 060)", async () => {
+    const created = await fresh("Gather");
+    const claimAll = () => call("POST", `/tinkers/${created.id}/firsts/claim`);
+    expect((await claimAll()).status).toBe(400);
+    await call("PUT", `/tinkers/${created.id}/queue`, { queue: [{ actionId: SPANNER, remaining: 30 }] });
+    clock += HOUR;
+    const done = (await call("GET", `/tinkers/${created.id}`)).body.tinker;
+    const ready = done.firsts.filter((first: { status: string }) => first.status === "ready");
+    expect(ready.length).toBeGreaterThan(1);
+    const claimed = await claimAll();
+    expect(claimed.status).toBe(200);
+    expect(claimed.body.tinker.crowns).toBe(done.crowns + ready.reduce((sum: number, first: { crowns: number }) => sum + first.crowns, 0));
+    for (const { id } of ready) expect(claimed.body.tinker.firsts.find((first: { id: string }) => first.id === id).status).toBe("claimed");
+    const logged = await db.query("SELECT payload FROM events WHERE tinker_id = $1 AND type = 'first_claimed'", [created.id]);
+    expect(logged.rows.map((row: { payload: { first: string } }) => row.payload.first).sort()).toEqual(ready.map((first: { id: string }) => first.id).sort());
+    expect((await claimAll()).status).toBe(400);
+  });
+
   it("lets a player who stays into the second sitting after thirty things done", async () => {
     const created = await fresh("Stay");
     await call("POST", `/tinkers/${created.id}/check-in`);

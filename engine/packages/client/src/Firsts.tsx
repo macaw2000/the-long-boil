@@ -1,7 +1,8 @@
 // Firsts (work order 049): one-off goals for the first hours, each paying a
 // few Crowns when claimed. They give a player who stays something of their own
-// to do. Those ready to claim come first, then the next few still open; the
-// claimed ones fold away into a count, and the panel goes once all are done.
+// to do. Those ready come first, and one button claims them all (work order
+// 060); then the next few still open. The claimed ones fold away into a
+// count, and the panel goes once all are done.
 
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -17,7 +18,7 @@ import { colors, ui } from "./theme";
 const OPEN_SHOWN = 3;
 
 export function Firsts({ tinker, onOutcome }: { tinker: Tinker; onOutcome: (outcome: Outcome) => void }) {
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bursts, setBursts] = useState(0);
   const firsts = tinker.firsts ?? [];
@@ -26,11 +27,13 @@ export function Firsts({ tinker, onOutcome }: { tinker: Tinker; onOutcome: (outc
   const ready = firsts.filter((first) => first.status === "ready");
   const open = firsts.filter((first) => first.status === "open").slice(0, OPEN_SHOWN);
 
-  const claim = (id: string) => {
+  const crowns = ready.reduce((sum, first) => sum + first.crowns, 0);
+
+  const claim = () => {
     if (busy) return;
-    setBusy(id);
+    setBusy(true);
     api
-      .claimFirst(tinker.id, id)
+      .claimFirsts(tinker.id)
       .then((outcome) => {
         play("claim");
         setBursts((count) => count + 1);
@@ -38,7 +41,7 @@ export function Firsts({ tinker, onOutcome }: { tinker: Tinker; onOutcome: (outc
         onOutcome(outcome);
       })
       .catch((reason: Error) => setError(reason.message))
-      .finally(() => setBusy(null));
+      .finally(() => setBusy(false));
   };
 
   return (
@@ -51,22 +54,25 @@ export function Firsts({ tinker, onOutcome }: { tinker: Tinker; onOutcome: (outc
           </Text>
         </View>
         {ready.map((first) => (
-          <Glow key={first.id} active>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 3, paddingHorizontal: 6 }}>
-              <Text style={[ui.text, { flex: 1, color: GOLD }]}>✓ {first.title}</Text>
-              <Pressable
-                onPress={() => claim(first.id)}
-                disabled={busy !== null}
-                accessibilityRole="button"
-                accessibilityLabel={`Claim ${first.crowns} Crowns for ${first.title}`}
-                style={[ui.button, { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 4 }]}
-              >
-                <UiIcon name="crowns" size={16} />
-                <Text style={ui.buttonText}>Claim {first.crowns}</Text>
-              </Pressable>
-            </View>
-          </Glow>
+          <View key={first.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Text style={[ui.text, { flex: 1, color: GOLD }]}>✓ {first.title}</Text>
+            <Text style={[ui.text, { fontSize: 12, color: GOLD }]}>{first.crowns} Crowns</Text>
+          </View>
         ))}
+        {ready.length > 0 && (
+          <Glow active>
+            <Pressable
+              onPress={claim}
+              disabled={busy}
+              accessibilityRole="button"
+              accessibilityLabel={`Claim ${crowns} Crowns for ${ready.length} ${ready.length === 1 ? "first" : "firsts"}`}
+              style={[ui.button, { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 }]}
+            >
+              <UiIcon name="crowns" size={16} />
+              <Text style={ui.buttonText}>{ready.length > 1 ? `Claim all ${crowns}` : `Claim ${crowns}`}</Text>
+            </Pressable>
+          </Glow>
+        )}
         {open.map((first) => (
           <View key={first.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Text style={[ui.muted, { flex: 1 }]}>○ {first.title}</Text>
