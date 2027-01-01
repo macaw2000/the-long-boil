@@ -1,7 +1,7 @@
 # Work order 057: the Crawlways, a ladder to climb alone
 
 **Agents:** `draftsman` for the floors, rewards and shop; `assayer` on depth and pay; the lead session for the rules, server and client; `scrivener` for the place and its foes; `inspector`; `educator`.
-**Status:** first part built (31 December 2026): floors, weekly map, lamps, tokens, three teaching floors, and the page after a fall. The defaults under For Jeremy were agreed the same day. The lamp-seller's ranks (8, 12, 16, 20 and 24 tokens) and the week's board, for everyone and for the guild, followed the same day. Still to come: the looks, and the playback. Not yet seen by the `inspector` or the `educator`. Measured depth, a week's best after every lamp: level 12, floor 6 with no kit and 10 with a good one; level 20, 10 and 15; level 30, 15 and 20 to 21. A week's tokens at level 12 come to about 17, so the first two ranks are a week's. At 4% a rank, a whole kit at rank 5 (240 tokens) adds 0.4 to 0.8 of a floor at level 12, 0.8 to 1.1 at level 20 and 0.5 to 1.8 at level 30; at 8% it would add 0.8 to 2.2, 1.3 to 2 and 1.1 to 2.7.
+**Status:** first part built (31 December 2026): floors, weekly map, lamps, tokens, three teaching floors, and the page after a fall. The defaults under For Jeremy were agreed the same day. The lamp-seller's ranks (8, 12, 16, 20 and 24 tokens) and the week's board, for everyone and for the guild, followed the same day. Still to come: the looks, and the playback. Not yet seen by the `inspector` or the `educator`. Measured depth, a week's best after every lamp: level 12, floor 6 with no kit and 10 with a good one; level 20, 10 and 15; level 30, 15 and 20 to 21. A week's tokens at level 12 come to about 17, so the first two ranks are a week's. Ranks went out at 4% and were raised to 8% on 1 January 2027, with Jeremy's yes: a whole kit at rank 5 (240 tokens) now adds 0.7 to 2.2 floors at level 12, 1.4 to 2 at level 20 and 1.2 to 2.8 at level 30. Vent gains least from its ranks (they strengthen its swing, not its guard), and falls behind the other two guards once all are at rank 5. That was so at 4% too, and is still to be settled.
 **Blocks:** nothing. Needs 056.
 
 "The Crawlways" is a working name for the maintenance ways between Kettleport's decks. It is invented here, for Jeremy or the `scrivener` to keep or strike.
@@ -18,7 +18,7 @@ A player needs something always slightly out of reach. This is the first use of 
 4. **A run settles at once** and is played back, with a skip. It does not take the Boiler, so the queue carries on.
 5. **Start where it is interesting:** a run begins at three floors under the week's best.
 6. **Each floor pays once a week.** No floor pays twice, so there is nothing to farm. It pays Lamp Tokens, floor n giving 1 + n/5 rounded down, and a new best of all time pays the floor again. No Crowns and no XP.
-7. **The token shop.** Ranks for each ability, five each, 4% stronger a rank; and two or three looks. Ranks work where the kit works and nowhere else.
+7. **The token shop.** Ranks for each ability, five each, 8% stronger a rank; and two or three looks. Ranks work where the kit works and nowhere else.
 8. **A board** for the week's deepest floor, for everyone and for the guild.
 9. **It opens at combat level 5,** with three fixed teaching floors: a nest, a plate, a brute. Milky Way Idle had to put a level floor on its own Labyrinth because newer players were confused by it, so do not open this in the first sitting.
 

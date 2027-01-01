@@ -1,15 +1,15 @@
 {
   "schema": "tuning.abilities/1",
   "id": "tuning.global.abilities",
-  "revision": 2,
+  "revision": 3,
   "rank_costs": [8, 12, 16, 20, 24],
   "abilities": [
-    { "key": "sweep", "name": "Sweep", "slot": "attack", "every_s": 9, "combat_level": 3, "swing": 1.2, "rank": { "swing": 0.048 }, "line": "Hits every foe at once, a little harder than a swing." },
-    { "key": "haymaker", "name": "Haymaker", "slot": "attack", "every_s": 12, "combat_level": 5, "swing": 3, "rank": { "swing": 0.12 }, "line": "Hits one foe three times as hard as a swing." },
-    { "key": "rivet", "name": "Rivet", "slot": "attack", "every_s": 15, "combat_level": 12, "swing": 0.6, "bleed": 0.5, "bleeds": 5, "rank": { "swing": 0.024, "bleed": 0.02 }, "line": "A light hit that goes on hurting for five swings, straight through plate." },
-    { "key": "brace", "name": "Brace", "slot": "guard", "every_s": 15, "combat_level": 3, "swing": 1, "taken": 0.35, "lasts_s": 6, "rank": { "taken": -0.026 }, "line": "Swing, and shrug off most of what lands for six seconds." },
-    { "key": "patch", "name": "Patch Up", "slot": "guard", "every_s": 30, "combat_level": 8, "heals": 0.17, "rank": { "heals": 0.0068 }, "line": "Give up a swing to win back a sixth of your health." },
-    { "key": "vent", "name": "Vent", "slot": "guard", "every_s": 15, "combat_level": 15, "swing": 1, "rank": { "swing": 0.1 }, "line": "Swing in a burst of steam. Every foe loses its next hit." }
+    { "key": "sweep", "name": "Sweep", "slot": "attack", "every_s": 9, "combat_level": 3, "swing": 1.2, "rank": { "swing": 0.096 }, "line": "Hits every foe at once, a little harder than a swing." },
+    { "key": "haymaker", "name": "Haymaker", "slot": "attack", "every_s": 12, "combat_level": 5, "swing": 3, "rank": { "swing": 0.24 }, "line": "Hits one foe three times as hard as a swing." },
+    { "key": "rivet", "name": "Rivet", "slot": "attack", "every_s": 15, "combat_level": 12, "swing": 0.6, "bleed": 0.5, "bleeds": 5, "rank": { "swing": 0.048, "bleed": 0.04 }, "line": "A light hit that goes on hurting for five swings, straight through plate." },
+    { "key": "brace", "name": "Brace", "slot": "guard", "every_s": 15, "combat_level": 3, "swing": 1, "taken": 0.35, "lasts_s": 6, "rank": { "taken": -0.052 }, "line": "Swing, and shrug off most of what lands for six seconds." },
+    { "key": "patch", "name": "Patch Up", "slot": "guard", "every_s": 30, "combat_level": 8, "heals": 0.17, "rank": { "heals": 0.0136 }, "line": "Give up a swing to win back a sixth of your health." },
+    { "key": "vent", "name": "Vent", "slot": "guard", "every_s": 15, "combat_level": 15, "swing": 1, "rank": { "swing": 0.2 }, "line": "Swing in a burst of steam. Every foe loses its next hit." }
   ],
   "foes": [
     { "kind": "brute", "name": "Brute", "monster": "monster.rustmoor.rust_rat_gaffer", "count": 1, "hp": 9, "hit": 0.085, "interval_s": 6, "plate": 0, "answers": ["haymaker"], "line": "One of them, slow, and every hit is a hard one.", "advice": "It hits hard and seldom. Put it down sooner with Haymaker, and Brace for the blows." },

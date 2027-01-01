@@ -27345,7 +27345,7 @@
       "type": "tuning",
       "path": "content/tuning/abilities.json",
       "pointer": null,
-      "revision": 2,
+      "revision": 3,
       "work_order": "docs/work-orders/057-the-crawlways.md",
       "status": "validated",
       "drafted_by": "claude",
@@ -27353,7 +27353,7 @@
       "patch": null,
       "validators": {
         "result": "pass",
-        "run": "2027-01-01T02:25:46Z",
+        "run": "2027-01-01T16:13:54Z",
         "checks": [
           "fixtures",
           "schema",
@@ -27414,6 +27414,16 @@
         },
         {
           "at": "2027-01-01T02:25:46Z",
+          "status": "validated",
+          "by": "validators"
+        },
+        {
+          "at": "2027-01-01T16:13:54Z",
+          "status": "drafted",
+          "by": "claude"
+        },
+        {
+          "at": "2027-01-01T16:13:54Z",
           "status": "validated",
           "by": "validators"
         }
