@@ -201,7 +201,7 @@ export function SkillView({
                       : wants
                         ? `Level ${monster.level} · ${wants.short}`
                         : tinker.hot?.running
-                          ? `${seconds(Math.round(outlook.seconds / tinker.hot.factor))} a kill · hot`
+                          ? `${seconds(outlook.seconds)} a kill · hot ×${content.killsPerWhole}`
                           : `${seconds(outlook.seconds)} a kill`;
                 return (
                   <Tile
@@ -494,7 +494,11 @@ function JobDetail({
       {valid && (
         <Text style={ui.muted}>
           {parsed.toLocaleString()} × {seconds(each)} = {duration(parsed * each * 1000)} of steam
-          {tinker.hot?.running ? `, less while the steam runs hot (${tinker.hot.goes.toLocaleString()} quick goes left)` : ""}
+          {!tinker.hot?.running
+            ? ""
+            : monster && !monster.boss
+              ? `; while the steam runs hot each kill counts as ${content.killsPerWhole} (${tinker.hot.goes.toLocaleString()} left)`
+              : `, less while the steam runs hot (${tinker.hot.goes.toLocaleString()} quick goes left)`}
           {parsed * each > BOILER_SECONDS ? " (longer than one Boiler: it carries on after your next check-in)" : ""}
           {rationsNote(planner, content, id)}
         </Text>

@@ -4,7 +4,7 @@
 // and rolls use the Tinker's own seeded generator, so every story result
 // is replayable from the event log.
 
-import type { TinkerState } from "./boiler.js";
+import { reached, type TinkerState } from "./boiler.js";
 import { nextRandom } from "./combat.js";
 import type { Content } from "./content.js";
 import { levelFor } from "./xp.js";
@@ -642,7 +642,8 @@ export function stayJobsLeft(story: StoryState): number | null {
   const ends = SITTING_ENDS[story.qualities[CHECK_INS] ?? 0];
   const progress = story.qualities["prologue.progress"] ?? 0;
   if (ends === undefined || progress < ends || progress >= 100) return null;
-  return Math.max(0, STAY_JOBS_FOR_SITTING - (story.qualities[STAY_JOBS] ?? 0));
+  // Kept in fractions, since a cold kill is a sixth of a job (work order 055); shown as whole things still to do.
+  return Math.max(0, Math.ceil(STAY_JOBS_FOR_SITTING - (story.qualities[STAY_JOBS] ?? 0) - 1e-6));
 }
 
 /** Adds jobs done while the player is at the workshop, and counts a visit when they have stayed long enough. */
@@ -650,7 +651,7 @@ export function countStay(previous: StoryState, jobs: number, now: number): { st
   if (jobs <= 0 || stayJobsLeft(previous) === null) return { story: previous, event: null };
   const story = cloneStory(previous);
   const stayed = (story.qualities[STAY_JOBS] ?? 0) + jobs;
-  if (stayed < STAY_JOBS_FOR_SITTING) {
+  if (!reached(stayed, STAY_JOBS_FOR_SITTING)) {
     story.qualities[STAY_JOBS] = stayed;
     return { story, event: null };
   }

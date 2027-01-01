@@ -20,6 +20,9 @@ import {
   type TinkerState,
   damageTaken,
   wear,
+  stoke,
+  jobsCounted,
+  countedWork,
 } from "../src/index.js";
 import { loadRealContent } from "./load.js";
 
@@ -64,10 +67,10 @@ function plan(state: TinkerState, monsterId: string, withRations: boolean) {
 
 describe("kill time matches the combat check", () => {
   it.each([
-    ["melee", 1, 1, "item.rustmoor.brass_spanner", RUNT, 54, 72.9],
-    ["marksmanship", 5, 2, "item.rustmoor.iron_rifle", "monster.rustmoor.rust_rat_scrounger", 108, 133.9],
-    ["aetherics", 10, 4, "item.rustmoor.spark_rod", "monster.rustmoor.rust_rat_tinplate", 162, 194.5],
-    ["melee", 15, 5, "item.rustmoor.steel_blade", "monster.rustmoor.rust_rat_gaffer", 216, 254.8],
+    ["melee", 1, 1, "item.rustmoor.brass_spanner", RUNT, 9.11, 11.51],
+    ["marksmanship", 5, 2, "item.rustmoor.iron_rifle", "monster.rustmoor.rust_rat_scrounger", 18, 20.6],
+    ["aetherics", 10, 4, "item.rustmoor.spark_rod", "monster.rustmoor.rust_rat_tinplate", 27, 29.73],
+    ["melee", 15, 5, "item.rustmoor.steel_blade", "monster.rustmoor.rust_rat_gaffer", 36, 38.9],
   ])("%s %i against %s", (style, level, secondary, weapon, monster, stocked, unstocked) => {
     const state = reference(style as string, level as number, secondary as number, weapon as string, 10);
     expect(plan(state, monster as string, true).seconds).toBeCloseTo(stocked as number, 1);
@@ -76,7 +79,7 @@ describe("kill time matches the combat check", () => {
 
   it("is never faster than the monster's target, however outlevelled", () => {
     const state = reference("melee", 40, 20, "item.rustmoor.steel_blade", 10);
-    expect(plan(state, RUNT, true).seconds).toBe(54);
+    expect(plan(state, RUNT, true).seconds).toBe(9);
   });
 });
 
@@ -131,13 +134,13 @@ describe("drops and Rations", () => {
   it("pays Crowns, Rat Scrap and XP for each Runt, eating Rations as it goes", () => {
     let state = reference("melee", 1, 1, "item.rustmoor.brass_spanner", 342);
     state = setQueue(state, [{ actionId: RUNT, remaining: 100 }]);
-    // Each kill takes the model's computed time, a hair over the 54 s target.
-    const { state: after, events } = resolve(state, content, 100 * 60_000);
+    // Each kill takes the model's computed time, a hair over the 9 s target.
+    const { state: after, events } = resolve(state, content, 100 * 10_000);
     const kills = events.filter((event) => event.type === "monster_killed") as Extract<GameEvent, { type: "monster_killed" }>[];
     expect(kills).toHaveLength(100);
-    // A purse is 1 or 2 Crowns; once a kill is quicker than its target, it is paid at that share on average,
-    // as a chance of the whole purse (work order 046), so some kills pay none.
-    expect(kills.every((kill) => kill.crowns >= 0 && kill.crowns <= 2)).toBe(true);
+    // A sixth of the Runt's purse is under a Crown, so a cold kill pays one (work order 055); once a kill is quicker
+    // than its target, it is paid at that share on average, as a chance of the purse (work order 046), so some pay none.
+    expect(kills.every((kill) => kill.crowns === 0 || kill.crowns === 1)).toBe(true);
     expect(kills[0]!.crowns).toBeGreaterThanOrEqual(1);
     expect(after.crowns).toBe(kills.reduce((sum, kill) => sum + kill.crowns, 0));
     expect(after.inventory["item.rustmoor.rat_scrap"]).toBe(100);
@@ -145,21 +148,21 @@ describe("drops and Rations", () => {
     // so XP an hour stays what it was (work order 046).
     const paid = kills.reduce((sum, kill) => sum + kill.xp.melee!, 0);
     expect(after.skillXp.melee! - state.skillXp.melee!).toBeCloseTo(paid, 6);
-    expect(kills[0]!.xp.melee).toBeCloseTo(content.monsters.get(RUNT)!.xp * 0.7, 6);
-    expect(paid).toBeLessThan(100 * content.monsters.get(RUNT)!.xp * 0.7);
-    // At the reference, in its Rustmoor pieces (work order 032), a kill eats 0.413 Rations;
+    expect(kills[0]!.xp.melee).toBeCloseTo((content.monsters.get(RUNT)!.xp * 0.7) / 6, 6);
+    expect(paid).toBeLessThan((100 * content.monsters.get(RUNT)!.xp * 0.7) / 6);
+    // At the reference, in its Rustmoor pieces (work order 032), a cold kill eats a sixth of 0.42 Rations;
     // Ada levels up as she fights, so later kills are shorter and eat less.
-    expect(plan(state, RUNT, true).rations).toBeCloseTo(0.413, 3);
+    expect(plan(state, RUNT, true).rations).toBeCloseTo(0.42 / 6, 3);
     const eaten = 342 - (after.inventory[RATION] ?? 0);
     expect(eaten).toBeGreaterThan(0);
-    expect(eaten).toBeLessThan(42);
+    expect(eaten).toBeLessThan(8);
   });
 
-  it("guarantees the next Ledger Page within 1,000 Rustmoor kills, in order", () => {
+  it("guarantees the next Ledger Page within 1,000 whole Rustmoor kills, in order", () => {
     let state = reference("melee", 40, 20, "item.rustmoor.steel_blade", 5000);
-    state = setQueue(state, [{ actionId: RUNT, remaining: 2000 }]);
+    state = setQueue(state, [{ actionId: RUNT, remaining: 12_000 }]);
     state.steamUntil = Infinity; // a long session, ignoring the Boiler
-    const { state: after } = resolve(state, content, 2000 * 54_000);
+    const { state: after } = resolve(state, content, 12_000 * 9_000);
     expect(after.inventory["item.rustmoor.ledger_page_drop_1"]).toBe(1);
     expect(after.inventory["item.rustmoor.ledger_page_drop_2"]).toBe(1);
     expect(after.inventory["item.rustmoor.ledger_page_drop_3"]).toBeUndefined();
@@ -168,7 +171,7 @@ describe("drops and Rations", () => {
 
   it("holds Ledger Pages through the Prologue, and pays the kills out after it", () => {
     let state = reference("melee", 40, 20, "item.rustmoor.steel_blade", 5000);
-    state = setQueue(state, [{ actionId: RUNT, remaining: 5000 }]);
+    state = setQueue(state, [{ actionId: RUNT, remaining: 30_000 }]);
     state.steamUntil = Infinity;
     const { state: held } = resolve({ ...state, holdPages: true }, content, 1100 * 54_000);
     expect(held.inventory["item.rustmoor.ledger_page_drop_1"]).toBeUndefined();
@@ -295,14 +298,14 @@ describe("strength you can see (work order 046)", () => {
     const at4 = capped(reference("melee", 4, 1, "item.rustmoor.brass_spanner", 100));
     const at30 = capped(reference("melee", 30, 10, "item.rustmoor.brass_spanner", 100));
     expect(at1.xpShare).toBe(1);
-    expect(at4.seconds).toBeLessThan(at1.seconds - 5);
-    expect(at30.seconds).toBeCloseTo(27, 6);
+    expect(at4.seconds).toBeLessThan(at1.seconds - 0.8);
+    expect(at30.seconds).toBeCloseTo(4.5, 6);
     for (const plan of [at4, at30]) expect(plan.xpShare / plan.seconds).toBeCloseTo(1 / runt.seconds_per_kill, 9);
   });
 
   it("pays Crowns an hour as it did at the monster's level, while items come faster", () => {
     const night = (level: number) => {
-      const start = setQueue(reference("melee", level, Math.min(level, 10), "item.rustmoor.brass_spanner", 5000), [{ actionId: RUNT, remaining: 5000 }]);
+      const start = setQueue(reference("melee", level, Math.min(level, 10), "item.rustmoor.brass_spanner", 5000), [{ actionId: RUNT, remaining: 50_000 }]);
       const { state, events } = resolve(start, content, 12 * HOUR);
       const kills = events.filter((event) => event.type === "monster_killed").length;
       return { crowns: state.crowns, kills };
@@ -312,5 +315,86 @@ describe("strength you can see (work order 046)", () => {
     // About half again as many kills (the edge is at its floor of a half), but the Crowns stay within a tenth.
     expect(quick.kills).toBeGreaterThan(slow.kills * 1.6);
     expect(Math.abs(quick.crowns - slow.crowns) / slow.crowns).toBeLessThan(0.1);
+  });
+});
+
+describe("fights in seconds (work order 055)", () => {
+  const SCRAP = "item.rustmoor.rat_scrap";
+  const SILK = "item.rustmoor.umbrella_silk";
+  type Kill = Extract<GameEvent, { type: "monster_killed" }>;
+  const killsOf = (events: GameEvent[]) => events.filter((event): event is Kill => event.type === "monster_killed");
+  const GAFFER = "monster.rustmoor.rust_rat_gaffer";
+
+  it("drops the usual goods on every cold kill, one of each, and pays a sixth of the purse", () => {
+    const start = setQueue(reference("melee", 15, 5, "item.rustmoor.steel_blade", 5000), [{ actionId: GAFFER, remaining: 3000 }]);
+    const kills = killsOf(resolve({ ...start, steamUntil: Infinity }, content, 20 * HOUR).events).filter((kill) => !kill.first);
+    expect(kills.length).toBeGreaterThan(1500);
+    expect(kills.every((kill) => kill.worth === 1 / 6 && kill.produced[SCRAP] === 1 && kill.produced[SILK] === 1)).toBe(true);
+    // At the Gaffer's own level: 21 to 42 Crowns whole, 5.25 cold, as whole Crowns and the fraction as a chance of one more.
+    const level15 = kills.slice(0, 200);
+    expect(level15.every((kill) => kill.crowns >= 3 && kill.crowns <= 7)).toBe(true);
+    expect(level15.reduce((sum, kill) => sum + kill.crowns, 0) / 200).toBeCloseTo(5.25, 0);
+  });
+
+  it("keeps a rare find as rare for a night's work as it was", () => {
+    const start = setQueue(reference("melee", 1, 1, "item.rustmoor.brass_spanner", 0), [{ actionId: RUNT, remaining: 200_000 }]);
+    // Held at level 1, so every kill is the same kill.
+    let spoons = 0;
+    let worth = 0;
+    let state: TinkerState = { ...start, steamUntil: Infinity, firstKills: [RUNT] };
+    for (let n = 0; n < 60; n++) {
+      const step = resolve(state, content, state.resolvedTo + 6 * HOUR);
+      for (const kill of killsOf(step.events)) {
+        spoons += kill.produced["item.rustmoor.odd_spoons"] ?? 0;
+        worth += kill.worth;
+      }
+      state = { ...step.state, skillXp: start.skillXp };
+    }
+    // One in a hundred whole kills (content/drops/rustmoor.json).
+    expect(worth).toBeGreaterThan(15_000);
+    expect(spoons / worth).toBeGreaterThan(0.007);
+    expect(spoons / worth).toBeLessThan(0.013);
+  });
+
+  it("makes a hot kill a whole one in the same time, and spends one of the stock", () => {
+    const cold = setQueue(reference("melee", 1, 1, "item.rustmoor.brass_spanner", 100), [{ actionId: RUNT, remaining: 50 }]);
+    const hot = stoke(cold, content, 0);
+    expect(headMs(hot, content)).toBe(headMs(cold, content));
+    const { state, events } = resolve(hot, content, headMs(hot, content)!);
+    const [kill] = killsOf(events);
+    expect(kill!.worth).toBe(1);
+    expect(kill!.xp.melee).toBeCloseTo(content.monsters.get(RUNT)!.xp * 0.7, 9);
+    expect(state.hotGoes).toBe(cold.hotGoes - 1);
+  });
+
+  it("lets a cold kill under way turn hot without losing or gaining time", () => {
+    const start = setQueue(reference("melee", 1, 1, "item.rustmoor.brass_spanner", 100), [{ actionId: RUNT, remaining: 5 }]);
+    const half = resolve(start, content, 4_000).state;
+    expect(stoke(half, content, 4_000).progressMs).toBe(4_000);
+  });
+
+  it("leaves a boss attempt as it was: hot steam still runs it in a sixth of the time", () => {
+    const start = setQueue(reference("melee", 22, 8, "item.rustmoor.steel_blade", 3), [{ actionId: "monster.rustmoor.scrapjaw", remaining: 1 }]);
+    const ms = headMs(start, content)!;
+    expect(ms).toBeGreaterThanOrEqual(270_000);
+    expect(headMs(stoke(start, content, 0), content)).toBeCloseTo(ms / 6, -1);
+  });
+
+  it("counts a cold kill as a sixth of a job, and guild work by the clock", () => {
+    const start = setQueue(reference("melee", 1, 1, "item.rustmoor.brass_spanner", 100), [{ actionId: RUNT, remaining: 12 }]);
+    const cold = resolve(start, content, HOUR).events;
+    expect(jobsCounted(cold)).toBeCloseTo(2, 9);
+    const seconds = (events: GameEvent[]) => [...countedWork(events, content, 0).values()][0]!.get("fight")!;
+    expect(seconds(cold)).toBeCloseTo(12 * 9, 6);
+    const hot = resolve(stoke(start, content, 0), content, 60_000).events;
+    expect(seconds(hot)).toBeCloseTo(killsOf(hot).length * 54, 6);
+  });
+
+  it("settles a 24-hour queue of the quickest kills in well under a second", () => {
+    const start = setQueue(reference("melee", 40, 20, "item.rustmoor.steel_blade", 20_000), [{ actionId: RUNT, remaining: 50_000 }]);
+    const began = performance.now();
+    const { events } = resolve({ ...start, steamUntil: 24 * HOUR }, content, 24 * HOUR);
+    expect(killsOf(events).length).toBe(19_200);
+    expect(performance.now() - began).toBeLessThan(1000);
   });
 });

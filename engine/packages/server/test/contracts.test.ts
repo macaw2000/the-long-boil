@@ -46,7 +46,7 @@ const tokens = async (id: number) => Number((await db.query("SELECT guild_tokens
 const fights = (hours: number, at: number): rules.GameEvent[] => {
   const seconds = content.rules.monsters.get("monster.rustmoor.rust_rat_runt")!.seconds_per_kill;
   return Array.from({ length: Math.ceil((hours * 3600) / seconds) }, () => ({
-    type: "monster_killed" as const, at, monsterId: "monster.rustmoor.rust_rat_runt", xp: {}, crowns: 0, consumed: {}, produced: {}, rng: [0, 0] as [number, number],
+    type: "monster_killed" as const, at, monsterId: "monster.rustmoor.rust_rat_runt", xp: {}, crowns: 0, consumed: {}, produced: {}, worth: 1 / content.rules.killsPerWhole, rng: [0, 0] as [number, number],
   }));
 };
 const work = (id: number, hours: number, at = clock) => withTransaction(db, (tx) => countGuildWork(tx, content, id, fights(hours, at), clock));

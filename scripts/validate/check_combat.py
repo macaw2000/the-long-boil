@@ -261,6 +261,22 @@ def load_cap(report, path, data):
     return None
 
 
+def check_worth(report, path, data):
+    """COLD_KILLS_PER_WHOLE in the model's kill_time.worth (work order 055)
+    must be a whole number, 1 or more, where it is given: every reader takes
+    anything else as 1, which would pay every cold kill as a whole one."""
+    kill_time = data.get("kill_time")
+    worth = kill_time.get("worth") if isinstance(kill_time, dict) else None
+    if worth is None:
+        return
+    entry = worth.get("COLD_KILLS_PER_WHOLE") if isinstance(worth, dict) else None
+    value = entry.get("value") if isinstance(entry, dict) else None
+    if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+        report.fail("kill-worth", path,
+                    "kill_time.worth.COLD_KILLS_PER_WHOLE.value is %r; it needs a whole "
+                    "number of 1 or more" % (value,), data.get("id"))
+
+
 def zone_of(ident):
     """The zone in an id of the form <kind>.<zone>.<name>, or None."""
     parts = ident.split(".") if isinstance(ident, str) else []
@@ -500,7 +516,7 @@ class Fight:
         m_b = b_interval * pool / self.m_mean
         v_b = b_interval ** 2 * pool * (self.m_second - self.m_mean ** 2) / self.m_mean ** 3
         z = (m_b - m_p) / math.sqrt(v_p + v_b)
-        return 0.5 * (1 + math.erf(z / math.sqrt(2))), c["BETWEEN_KILLS_S"] + m_p
+        return 0.5 * (1 + math.erf(z / math.sqrt(2))), c.get("BETWEEN_BOSSES_S", c["BETWEEN_KILLS_S"]) + m_p
 
 
 # --------------------------------------------------------------------------
@@ -983,6 +999,7 @@ def run(root):
         return report
     c = dict((k, v["value"]) for k, v in model["constants"].items())
     cap = load_cap(report, model_path, model)
+    check_worth(report, model_path, model)
     reference_weapons = load_reference_weapons(report, model_path, model, monsters)
     reference_pieces = load_reference_pieces(report, model_path, model, reference_weapons)
     sec_of = secondary_levels(curve, c)

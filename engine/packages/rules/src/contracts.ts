@@ -74,7 +74,8 @@ export function countedWork(events: readonly GameEvent[], content: Content, sinc
       seconds = content.actions.get(event.actionId)?.seconds ?? 0;
     } else if (event.type === "monster_killed") {
       kind = CONTRACT_FIGHT;
-      seconds = content.monsters.get(event.monsterId)?.seconds_per_kill ?? 0;
+      // A hot kill counts six times the base seconds, a cold one its own (work order 055).
+      seconds = (content.monsters.get(event.monsterId)?.seconds_per_kill ?? 0) * content.killsPerWhole * event.worth;
     } else continue;
     const week = contractWeek(event.at);
     const kinds = weeks.get(week) ?? new Map<string, number>();

@@ -35,7 +35,7 @@ export interface TinkerView {
   skills: { skill: string; xp: number; level: number }[];
   queue: QueueEntry[];
   progressMs: number;
-  /** Jobs finished, as counted toward opening places (rules jobsCounted). */
+  /** Whole jobs finished, as counted toward opening places (rules jobsCounted). */
   jobsDone: number;
   /** How long one go of the queue's head takes, kills included: a fight's time depends on the Tinker. */
   headMs: number | null;
@@ -352,7 +352,7 @@ export async function advance(tx: Tx, content: GameContent, tinkerId: number, no
   let state: TinkerState = { ...resolved.state, rng: refreshed.tinker.rng };
   // Each visit an hour or more after the last tops the hot steam up; staying does not.
   if (visited.event) state = rules.grantHot(state, rules.HOT_TOP_UP);
-  if (present) state = rules.stoke(state, now);
+  if (present) state = rules.stoke(state, content.rules, now);
   const version = content.rules.version;
   const entries: LogEntry[] = [
     ...fromRules(resolved.events),
@@ -406,7 +406,7 @@ export async function view(tx: Tx, tinkerId: number, content: GameContent, now =
       .sort((a, b) => a.skill.localeCompare(b.skill)),
     queue: loaded.state.queue,
     progressMs: loaded.state.progressMs,
-    jobsDone: Number(row.jobs_done),
+    jobsDone: Math.floor(Number(row.jobs_done) + 1e-6),
     headMs: rules.headMs(loaded.state, content.rules),
     steamUntil: row.steam_until.toISOString(),
     resolvedTo: row.resolved_to.toISOString(),

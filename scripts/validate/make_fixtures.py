@@ -517,6 +517,11 @@ def model(ident="tuning.global.fixture_combat", schema="tuning.combat/1", cap=0.
             "rations": prose, "boss": prose, "combat_xp_split": prose,
             "settled_points": [], "open_questions": []}
 CM = model()
+def with_worth(value, m=None):
+    """A model whose cold kills come to a whole one `value` at a time (work order 055)."""
+    m = json.loads(json.dumps(m or model()))
+    m["kill_time"]["worth"] = {"COLD_KILLS_PER_WHOLE": {"value": value, "basis": "proposal"}}
+    return m
 CMP = "content/tuning/combat.json"
 GP = "content/gear/fixture.json"
 PCT = dict((r["level"], r["total_xp"]) for r in PC["table"])
@@ -720,6 +725,24 @@ put(FM + CP, PC)
 put(FM + CMP, model(schema="tuning.combat/0"))
 put(FM + GP, GOOD_GEAR)
 put(FM + MP, monsters2(TEN))
+
+# combat fail-worth (work order 055): cold kills to a whole one must be a
+# whole number; anything else would be read as 1 and pay cold kills whole.
+FK = "combat/fail-worth/"
+put(FK + CP, PC)
+put(FK + CMP, with_worth(2.5))
+put(FK + GP, GOOD_GEAR)
+put(FK + MP, monsters2(TEN))
+
+# pacing pass-worth: pacing/pass's own rats and wraith at a sixth of their
+# times, xp as it was, with six cold kills to a whole one: the same bands.
+# Read without the worth, both bands would come out six times too fast.
+put("pacing/pass-worth/" + CP, PC)
+put("pacing/pass-worth/" + CMP, with_worth(6))
+put("pacing/pass-worth/" + MP, monsters(
+    mon("monster.global.fixture_rat", 1, 5.5, 6),
+    mon("monster.global.fixture_big_rat", 8, 7.5, 6, weakness="marksmanship"),
+    mon("monster.global.fixture_wraith", 20, 25, 6, weakness="aetherics")))
 
 # combat fail-ration-open: the model's RATION_HEAL_HP is null (open), so no stocked kill time or boss win chance is computed; the
 # unrationed NOTE lines still are. The level-10 marksmanship monster has no

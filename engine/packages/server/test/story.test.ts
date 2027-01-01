@@ -226,7 +226,7 @@ describe("fights before they are queued", () => {
     });
     const runt = armed.find((f: { monsterId: string }) => f.monsterId === "monster.rustmoor.rust_rat_runt");
     expect(runt).toMatchObject({ ready: true, winChance: null });
-    expect(runt.seconds).toBeGreaterThanOrEqual(54);
+    expect(runt.seconds).toBeGreaterThanOrEqual(9);
   });
 });
 

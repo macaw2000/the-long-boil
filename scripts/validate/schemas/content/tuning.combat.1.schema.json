@@ -128,6 +128,25 @@
             }
           }
         },
+        "BETWEEN_BOSSES_S": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "required": [
+            "value",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0
+            },
+            "basis": {
+              "$ref": "#/$defs/basis"
+            }
+          }
+        },
         "KNOCKOUT_RESPAWN_S": {
           "type": "object",
           "additionalProperties": {

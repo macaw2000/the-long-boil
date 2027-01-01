@@ -33,6 +33,7 @@ export function loadRealContent(): Content {
       .map((file) => readJson(join(CONTENT_DIR, "drops", file))),
     combat: readJson(join(CONTENT_DIR, "tuning", "combat.json")).constants,
     killTimeCap: readJson(join(CONTENT_DIR, "tuning", "combat.json")).kill_time?.floor?.KILL_TIME_CAP_FRACTION?.value,
+    killsPerWhole: readJson(join(CONTENT_DIR, "tuning", "combat.json")).kill_time?.worth?.COLD_KILLS_PER_WHOLE?.value,
     storylets: files("storylets"),
     letters: files("letters"),
     road: readJson(join(CONTENT_DIR, "road", "road.json")).sections,

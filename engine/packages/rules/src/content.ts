@@ -43,6 +43,8 @@ export interface Content {
   tools: ReadonlyMap<string, Tool>;
   /** The kill-time cap (combat.json kill_time.floor); 1 means no cap. */
   killTimeCap: number;
+  /** How many cold kills of an ordinary monster come to one whole kill (combat.json kill_time.worth, work order 055); 1 makes every kill whole. */
+  killsPerWhole: number;
   drops: ReadonlyMap<string, DropTable>;
   /** Each zone's rare Ledger Pages, in reading order, on one shared pity counter (GDD section 5). */
   zonePity: ReadonlyMap<string, readonly PityEntry[]>;
@@ -90,6 +92,8 @@ export interface ContentSources {
   combat?: Record<string, { value: number | null; item?: string }>;
   /** combat.json kill_time.floor.KILL_TIME_CAP_FRACTION.value. */
   killTimeCap?: number;
+  /** combat.json kill_time.worth.COLD_KILLS_PER_WHOLE.value. */
+  killsPerWhole?: number;
   storylets?: Scene[];
   letters?: Scene[];
   road?: RoadSection[];
@@ -167,6 +171,7 @@ export function buildContent(sources: ContentSources): Content {
     pieces: index(pieces, (piece) => piece.item, "piece"),
     tools: index(tools, (tool) => tool.item, "tool"),
     killTimeCap: sources.killTimeCap ?? 1,
+    killsPerWhole: sources.killsPerWhole ?? 1,
     drops: index(tables, (table) => table.monster, "drop table for"),
     zonePity,
     combat,

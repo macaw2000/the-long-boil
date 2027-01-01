@@ -1,4 +1,4 @@
-// Work order 055, before the pace changes: a night's kills folded for the log.
+// Work order 055: a night's kills folded for the log.
 import { describe, expect, it } from "vitest";
 import { equip, foldKills, newTinker, resolve, setQueue, stoke, withoutRng, type GameEvent, type LoggedEvent, type MonstersKilled, type TinkerState } from "../src/index.js";
 import { loadRealContent } from "./load.js";
@@ -11,23 +11,25 @@ const SCROUNGER = "monster.rustmoor.rust_rat_scrounger";
 function armed(seed: number): TinkerState {
   const start = newTinker({ "item.rustmoor.brass_spanner": 1, "item.rustmoor.rustmoor_ration": 2000 }, 0, 0, seed);
   return setQueue(equip(start, content, "item.rustmoor.brass_spanner"), [
-    { actionId: RUNT, remaining: 500 },
-    { actionId: SCROUNGER, remaining: 5000 },
+    { actionId: RUNT, remaining: 3000 },
+    { actionId: SCROUNGER, remaining: 30_000 },
   ]);
 }
 
 /** What a list of rows comes to, folded or not. */
 function totals(rows: readonly LoggedEvent[]) {
-  const sum = { kills: 0, crowns: 0, xp: {} as Record<string, number>, items: {} as Record<string, number> };
+  const sum = { kills: 0, worth: 0, crowns: 0, xp: {} as Record<string, number>, items: {} as Record<string, number> };
   for (const row of rows) {
     if (row.type !== "monster_killed" && row.type !== "monsters_killed") continue;
     sum.kills += row.type === "monsters_killed" ? row.count : 1;
+    sum.worth += row.worth;
     sum.crowns += row.crowns;
     for (const [skill, xp] of Object.entries(row.xp)) sum.xp[skill] = (sum.xp[skill] ?? 0) + xp;
     for (const [item, qty] of Object.entries(row.produced)) sum.items[item] = (sum.items[item] ?? 0) + qty;
     for (const [item, qty] of Object.entries(row.consumed)) sum.items[item] = (sum.items[item] ?? 0) - qty;
   }
   for (const skill of Object.keys(sum.xp)) sum.xp[skill] = Math.round(sum.xp[skill]! * 1e6) / 1e6;
+  sum.worth = Math.round(sum.worth * 1e6) / 1e6;
   return sum;
 }
 
@@ -56,8 +58,8 @@ describe("the folded event log", () => {
   });
 
   it("never folds a hot kill", () => {
-    const { events } = resolve(stoke(armed(7), 0), content, HOUR);
-    const hot = events.filter((event) => event.type === "monster_killed" && event.hot);
+    const { events } = resolve(stoke(armed(7), content, 0), content, HOUR);
+    const hot = events.filter((event) => event.type === "monster_killed" && event.worth === 1);
     expect(hot.length).toBeGreaterThan(5);
     const rows = foldKills(events);
     for (const kill of hot) expect(rows).toContain(kill);

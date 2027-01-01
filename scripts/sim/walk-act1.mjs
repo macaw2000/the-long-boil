@@ -1198,6 +1198,24 @@ async function runCadence(perDay) {
     if (c) crownFlow[e.type] = (crownFlow[e.type] ?? 0) + c;
   }
 
+  // One line to compare builds by (work order 055): what fights paid and ate, however the log holds them, day by day to the end.
+  const totals = { days: (horizon - T0) / DAY, kills: 0, empty: 0, whole: 0, combatXp: 0, rations: 0, crowns: 0, scrap: 0, silk: 0, pages: 0 };
+  for (const e of ev) {
+    const p = e.payload;
+    if (new Date(e.at).getTime() > horizon) continue;
+    if (e.type !== "monster_killed" && e.type !== "monsters_killed") continue;
+    totals.kills += p.count ?? 1;
+    totals.whole += p.worth ?? p.count ?? 1;
+    if (Object.keys(p.produced).length === 0) totals.empty += 1;
+    totals.combatXp += Object.values(p.xp).reduce((n, x) => n + x, 0);
+    totals.rations += p.consumed[RATION] ?? 0;
+    totals.crowns += p.crowns;
+    totals.scrap += p.produced[I("rat_scrap")] ?? 0;
+    totals.silk += p.produced[SILK] ?? 0;
+    totals.pages += Object.keys(p.produced).filter((item) => item.includes("ledger_page")).length;
+  }
+  console.log(`TOTALS ${perDay} ${JSON.stringify(totals)}`);
+
   ledgerEnd = await ok("GET", `/tinkers/${main}/pages`);
   const lettersArrived = ev.filter((e) => e.type === "letter_arrived").map((e) => ({ at: new Date(e.at).getTime(), id: e.payload.letter }));
   const pageDrops = [];

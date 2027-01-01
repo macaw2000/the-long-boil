@@ -370,6 +370,7 @@ export function buildApi({
     version: content.rules.version,
     actions: [...content.rules.actions.values()],
     monsters: [...content.rules.monsters.values()],
+    killsPerWhole: content.rules.killsPerWhole,
     weapons: [...content.rules.weapons.values()],
     armours: [...content.rules.armours.values()],
     pieces: [...content.rules.pieces.values()],
@@ -853,7 +854,7 @@ export function buildApi({
 
   // The admin console (milestone 14). Admins only: the preHandler refuses anyone else under sign-in,
   // and the dev login, which has no one to tell apart, is everyone's admin.
-  app.get("/admin/overview", async () => overview(db, content, online.size, adminEmails));
+  app.get("/admin/overview", async () => overview(db, content, online.size, adminEmails, Date.now(), now()));
   app.get<{ Querystring: { q?: string } }>("/admin/players", async (request) => ({ players: await players(db, content, request.query.q ?? "") }));
   app.get<{ Params: { account: string } }>("/admin/players/:account", async (request) => player(db, content, Number(request.params.account)));
   app.get("/admin/purchases", async () => ({ purchases: await purchases(db, content) }));

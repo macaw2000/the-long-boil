@@ -64,6 +64,8 @@ export function ActionBar({
   const boostLeft = tinker.upgrades.boostUntil ? new Date(tinker.upgrades.boostUntil).getTime() - now : 0;
   const [head, ...later] = tinker.queue;
   const working = Boolean(head) && steamLeft > 0;
+  // Hot steam quickens a job and a boss attempt, but makes an ordinary kill worth more (work order 055).
+  const hotKills = content.monsters.some((monster) => monster.id === head?.actionId && !monster.boss);
 
   return (
     <View
@@ -100,7 +102,7 @@ export function ActionBar({
                 {headSeconds > 0 && <SteamTube fraction={Math.min(1, elapsedMs / (headSeconds * 1000))} working={working} />}
                 <Text style={[ui.muted, { fontSize: 11 }]}>
                   {working
-                    ? `${seconds(Math.max(0, headSeconds - elapsedMs / 1000))} to the next${tinker.hot.running ? " · running hot" : ""}`
+                    ? `${seconds(Math.max(0, headSeconds - elapsedMs / 1000))} to the next${tinker.hot.running ? (hotKills ? ` · Running hot: ×${content.killsPerWhole} XP` : " · running hot") : ""}`
                     : "Stopped: the Boiler is dry. Check in to raise steam."}
                 </Text>
                 {working && <SkillProgress content={content} tinker={tinker} entry={head} name={name} />}
@@ -166,9 +168,9 @@ export function ActionBar({
         </Glow>
         {!cold && tinker.hot.goes > 0 && (
           <View
-            accessibilityLabel={`Hot steam: ${tinker.hot.goes} quick goes left. While you are here, each go takes a sixth of its time.`}
+            accessibilityLabel={`Hot steam: ${tinker.hot.goes} quick goes left. While you are here, each job takes a sixth of its time and each kill counts as ${content.killsPerWhole}.`}
             // @ts-expect-error title is the web tooltip
-            title={`Hot steam: while you are here, each go takes a sixth of its time. ${tinker.hot.goes} left; more each time you come back.`}
+            title={`Hot steam: while you are here, each job takes a sixth of its time and each kill counts as ${content.killsPerWhole}. ${tinker.hot.goes} left; more each time you come back.`}
           >
             <Stat label="Hot steam">
               <Text style={[ui.number, { color: tinker.hot.running ? "#f2c14e" : colors.muted }]}>{tinker.hot.goes}</Text>
@@ -254,7 +256,7 @@ function SkillProgress({ content, tinker, entry, name }: { content: Content; tin
   const to = content.totalXp[level + 1];
   if (to === undefined) return null;
   // A kill pays most of its XP to the weapon's style; the rest is spread over the other six.
-  const each = action ? action.xp : (monster?.xp ?? 0) * 0.7;
+  const each = action ? action.xp : ((monster?.xp ?? 0) * 0.7) / (monster?.boss || tinker.hot.running ? 1 : content.killsPerWhole);
   const goes = each > 0 ? Math.max(1, Math.ceil((to - xp) / each)) : null;
   const next = levelLine(skill, level, content, tinker, name);
   return (

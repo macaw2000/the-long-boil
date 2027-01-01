@@ -5,7 +5,7 @@
 // waiting to be claimed.
 
 import type { Content } from "./content.js";
-import type { TinkerState } from "./boiler.js";
+import { reached, type TinkerState } from "./boiler.js";
 import { COMBAT_SKILLS, COMBAT_STYLES } from "./combat.js";
 import { totalLevel } from "./exchange.js";
 import { levelFor } from "./xp.js";
@@ -13,7 +13,7 @@ import { levelFor } from "./xp.js";
 export interface FirstsContext {
   state: TinkerState;
   content: Content;
-  /** Things made, gathered or beaten (the server's jobs_done). */
+  /** Things made, gathered or beaten, a kill counting by its worth (the server's jobs_done). */
   jobsDone: number;
   qualities: Readonly<Record<string, number>>;
   inGuild: boolean;
@@ -50,12 +50,12 @@ const FIRSTS: First[] = [
   { id: "first_fight", title: "Beat your first Rust Rat", crowns: 5, done: fought },
   { id: "first_level", title: "Raise any skill to level 2", crowns: 5, done: (c) => levels(c).some((level) => level >= 2) },
   { id: "tube", title: "Hear the brass tube rattle", crowns: 10, done: (c) => (c.qualities["prologue.progress"] ?? 0) >= 9 },
-  { id: "jobs_25", title: "Make, gather or beat 25 things", crowns: 10, done: (c) => c.jobsDone >= 25 },
+  { id: "jobs_25", title: "Make, gather or beat 25 things", crowns: 10, done: (c) => reached(c.jobsDone, 25) },
   { id: "fighter_3", title: "Raise a fighting style to level 3", crowns: 10, done: (c) => COMBAT_STYLES.some((style) => levelFor(c.state.skillXp[style] ?? 0, c.content) >= 3) },
   { id: "armour", title: "Wear a piece of armour", crowns: 10, done: (c) => Object.keys(c.state.worn).length > 0 || c.state.armour !== null },
   { id: "till_100", title: "Hold 100 Crowns at once", crowns: 10, done: (c) => c.state.crowns >= 100 },
   { id: "benches_3", title: "Try three different benches", crowns: 10, done: (c) => benchesTried(c) >= 3 },
-  { id: "jobs_100", title: "Make, gather or beat 100 things", crowns: 15, done: (c) => c.jobsDone >= 100 },
+  { id: "jobs_100", title: "Make, gather or beat 100 things", crowns: 15, done: (c) => reached(c.jobsDone, 100) },
   { id: "tool", title: "Hold a tool for a bench", crowns: 15, done: (c) => Object.keys(c.state.tools).length > 0 },
   { id: "guild", title: "Join or found a guild", crowns: 10, done: (c) => c.inGuild },
   { id: "level_5", title: "Raise any skill to level 5", crowns: 20, done: (c) => levels(c).some((level) => level >= 5) },
@@ -64,7 +64,7 @@ const FIRSTS: First[] = [
   { id: "plate", title: "Finish Your First Day", crowns: 25, done: (c) => (c.qualities["prologue.progress"] ?? 0) >= 100 },
   { id: "second_monster", title: "Beat a Rust Rat Scrounger", crowns: 25, done: (c) => c.state.firstKills.includes("monster.rustmoor.rust_rat_scrounger") },
   { id: "two_at_5", title: "Raise two skills to level 5", crowns: 25, done: (c) => levels(c).filter((level) => level >= 5).length >= 2 },
-  { id: "jobs_500", title: "Make, gather or beat 500 things", crowns: 25, done: (c) => c.jobsDone >= 500 },
+  { id: "jobs_500", title: "Make, gather or beat 500 things", crowns: 25, done: (c) => reached(c.jobsDone, 500) },
   { id: "bill_paid", title: "Clear Pip's bill", crowns: 40, done: (c) => (c.qualities["prologue.progress"] ?? 0) >= 10 && (c.qualities["flag.owes_back_rent"] ?? 0) === 0 },
 ];
 

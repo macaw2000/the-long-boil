@@ -143,7 +143,7 @@ describe("hot steam (work order 045)", () => {
   });
 
   it("runs a go at a sixth of its time while the player is at the workshop, and spends one of the stock", () => {
-    const start = stoke(setQueue(freshTinker(ingots), [{ actionId: SPANNER, remaining: 50 }]), 0);
+    const start = stoke(setQueue(freshTinker(ingots), [{ actionId: SPANNER, remaining: 50 }]), content, 0);
     expect(headMs(start, content)).toBe(54_000 / HOT_FACTOR);
     const { state, events } = resolve(start, content, 9_000);
     expect(count(events, "action_completed")).toBe(1);
@@ -151,7 +151,7 @@ describe("hot steam (work order 045)", () => {
   });
 
   it("goes back to the usual pace when the window closes, and a go that started hot finishes hot", () => {
-    const start = stoke(setQueue(freshTinker({ "item.rustmoor.brass_ingot": 200 }), [{ actionId: SPANNER, remaining: 200 }]), 0);
+    const start = stoke(setQueue(freshTinker({ "item.rustmoor.brass_ingot": 200 }), [{ actionId: SPANNER, remaining: 200 }]), content, 0);
     const { state, events } = resolve(start, content, HOUR);
     const hot = HOT_WINDOW_MS / 9_000;
     expect(HOT_STOCK - state.hotGoes).toBe(hot);
@@ -159,7 +159,7 @@ describe("hot steam (work order 045)", () => {
   });
 
   it("gives the same state resolved in one call or in many, with the same stokes", () => {
-    const start = stoke(setQueue(freshTinker(ingots), [{ actionId: SPANNER, remaining: 50 }]), 0);
+    const start = stoke(setQueue(freshTinker(ingots), [{ actionId: SPANNER, remaining: 50 }]), content, 0);
     const once = resolve(start, content, 20 * 60_000).state;
     let stepped = start;
     for (let at = 7_000; at <= 20 * 60_000; at += 7_000) stepped = resolve(stepped, content, at).state;
@@ -170,7 +170,7 @@ describe("hot steam (work order 045)", () => {
   it("lets a cold go under way join in at the same share done", () => {
     const start = setQueue(freshTinker(ingots), [{ actionId: SPANNER, remaining: 50 }]);
     const half = resolve(start, content, 27_000).state;
-    const stoked = stoke(half, 27_000);
+    const stoked = stoke(half, content, 27_000);
     expect(stoked.headHot).toBe(true);
     expect(stoked.progressMs).toBe(4_500);
     expect(resolve(stoked, content, 27_000 + 4_500).events.filter((event) => event.type === "action_completed")).toHaveLength(1);
@@ -178,7 +178,7 @@ describe("hot steam (work order 045)", () => {
 
   it("runs cold once the stock is gone, and a top-up never passes the full stock", () => {
     const empty = { ...freshTinker(ingots), hotGoes: 0 };
-    const start = stoke(setQueue(empty, [{ actionId: SPANNER, remaining: 50 }]), 0);
+    const start = stoke(setQueue(empty, [{ actionId: SPANNER, remaining: 50 }]), content, 0);
     expect(headMs(start, content)).toBe(54_000);
     expect(grantHot(empty, 30).hotGoes).toBe(30);
     expect(grantHot(freshTinker(), 30).hotGoes).toBe(HOT_STOCK);

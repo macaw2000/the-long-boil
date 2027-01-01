@@ -46,7 +46,7 @@ export interface Monster {
   level: number;
   boss: boolean;
   weakness: string;
-  /** XP a kill pays in all, before it is shared between the seven combat skills. */
+  /** XP a whole kill pays in all, before it is shared between the seven combat skills; a cold kill pays 1 / killsPerWhole of it. */
   xp: number;
   seconds_per_kill: number;
   hp: number;
@@ -106,6 +106,8 @@ export interface Content {
   economy: Record<string, ItemTerms>;
   actions: Action[];
   monsters: Monster[];
+  /** Cold kills of an ordinary monster that come to a whole one; a hot kill is whole (work order 055). */
+  killsPerWhole: number;
   weapons: Weapon[];
   armours: Armour[];
   pieces: Piece[];
@@ -586,6 +588,13 @@ export interface AdminOverview {
   revenue: { cents: number; crates: number; buyers: number; refunded: number };
   funnel: { label: string; tinkers: number }[];
   returns: { label: string; back: number; of: number; tooNew: number }[];
+  /** By week, newest first: Crowns in and out by source, and the goods ordinary kills drop (work order 055). */
+  economy: {
+    week: string;
+    made: { source: string; crowns: number }[];
+    spent: { source: string; crowns: number }[];
+    goods: { item: string; made: number; used: number; collectors: number; listed: number; sold: number }[];
+  }[];
 }
 
 export interface AdminPlayer {

@@ -6,6 +6,7 @@
 
 import { levelFor, type Content as RulesContent } from "@long-boil/rules";
 import type { GameContent } from "./content-loader.js";
+import { economy, type EconomyWeek } from "./economy.js";
 import type { Db } from "./db.js";
 import { cancelOrder } from "./market.js";
 import { BadRequest, NotFound } from "./tinkers.js";
@@ -105,6 +106,8 @@ export interface Overview {
   revenue: { cents: number; crates: number; buyers: number; refunded: number };
   funnel: { label: string; tinkers: number }[];
   returns: ReturnRow[];
+  /** Crowns made and spent, and the goods to watch, by week on the game's clock (work order 055). */
+  economy: EconomyWeek[];
 }
 
 /** Of the accounts whose first visit is at least this old, how many visited again that long after it. */
@@ -145,7 +148,7 @@ async function returns(db: Db, admins: string[], at: number): Promise<ReturnRow[
 }
 
 /** The headline numbers: sign-ups by day for two weeks, who is active, revenue, and how far Tinkers get. */
-export async function overview(db: Db, content: GameContent, online: number, admins: string[] = [], at = Date.now()): Promise<Overview> {
+export async function overview(db: Db, content: GameContent, online: number, admins: string[] = [], at = Date.now(), gameNow = at): Promise<Overview> {
   const now = new Date(at);
   const counts = (
     await db.query(
@@ -197,6 +200,7 @@ export async function overview(db: Db, content: GameContent, online: number, adm
       { label: "Chose an Ambition", tinkers: await quality("act1.progress", 100) },
     ],
     returns: await returns(db, admins, at),
+    economy: await economy(db, gameNow),
   };
 }
 

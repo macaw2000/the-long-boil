@@ -293,8 +293,9 @@ export function queuedMs(tinker: Tinker, content: Content): number {
   const each = (id: string) =>
     1000 * (content.actions.find((action) => action.id === id)?.seconds ?? content.monsters.find((monster) => monster.id === id)?.seconds_per_kill ?? 60);
   // A hot go is a sixth of its time, but only while the player is here and the stock lasts (work order 045):
-  // the night's queue is judged at the usual pace, or a full night read as two hours.
-  const head = tinker.headMs && tinker.hot?.running ? tinker.headMs * tinker.hot.factor : tinker.headMs;
+  // the night's queue is judged at the usual pace, or a full night read as two hours. A hot kill takes its usual time.
+  const kill = content.monsters.some((monster) => monster.id === tinker.queue[0]?.actionId && !monster.boss);
+  const head = tinker.headMs && tinker.hot?.running && !kill ? tinker.headMs * tinker.hot.factor : tinker.headMs;
   const total = tinker.queue.reduce((sum, entry, index) => sum + (index === 0 && head ? head : each(entry.actionId)) * entry.remaining, 0);
   return Math.max(0, total - tinker.progressMs);
 }

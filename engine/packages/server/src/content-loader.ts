@@ -131,6 +131,7 @@ export function loadContent(dir = DEFAULT_CONTENT_DIR): GameContent {
       drops: listJson(join(dir, "drops")).map(readJson),
       combat: readJson(join(dir, "tuning", "combat.json")).constants,
       killTimeCap: readJson(join(dir, "tuning", "combat.json")).kill_time?.floor?.KILL_TIME_CAP_FRACTION?.value,
+      killsPerWhole: readJson(join(dir, "tuning", "combat.json")).kill_time?.worth?.COLD_KILLS_PER_WHOLE?.value,
       storylets: listJson(join(dir, "storylets")).map(readJson),
       letters: listJson(join(dir, "letters")).map(readJson),
       road: readJson(join(dir, "road", "road.json")).sections,

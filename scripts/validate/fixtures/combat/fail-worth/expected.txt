@@ -1,0 +1,2 @@
+FAIL combat/kill-worth content/tuning/combat.json id=tuning.global.fixture_combat : kill_time.worth.COLD_KILLS_PER_WHOLE.value is 2.5; it needs a whole number of 1 or more
+WARN combat/empty-slots content/monsters/fixture.json id=monster.global.fixture_tin_rat : no +0 global piece with level_required <= 10 (the reference player's combat level at level 10) in off_hand, head, body, hands, feet, charm; they give 0

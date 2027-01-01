@@ -31,7 +31,8 @@ stats and keeps every monster/1 field, work order 010), reported as "main
 combat skill":
 
 - At each level L, the best target is the non-boss monster with the highest
-  XP per hour (xp * 3600 / seconds_per_kill) among those with level <= L.
+  XP per hour of cold kills (xp * 3600 / seconds_per_kill, over the cold
+  kills to a whole one, combat.json kill_time.worth) among those with level <= L.
   Bosses never count: they are fought on purpose (GDD section 6).
 - Everything else is the action rule above: band hours, band days, the
   tolerance, the band selection rule (with "non-boss monster" for "action"
@@ -308,9 +309,10 @@ def xp_per_hour(action):
     return action["xp"] * 3600.0 / action["seconds"]
 
 
-def kill_xp_per_hour(monster):
-    """Total combat XP per hour, before the main-skill split."""
-    return monster["xp"] * 3600.0 / monster["seconds_per_kill"]
+def kill_xp_per_hour(monster, per_whole=1):
+    """Total combat XP per hour of cold kills, before the main-skill split:
+    each pays 1 / per_whole of the monster's xp (lib.kills_per_whole)."""
+    return monster["xp"] * 3600.0 / (monster["seconds_per_kill"] * per_whole)
 
 
 def action_pool(skill, actions):
@@ -319,10 +321,10 @@ def action_pool(skill, actions):
                 "action", "actions", "level_required for the skill", "actions")
 
 
-def monster_pool(monsters):
+def monster_pool(monsters, per_whole=1):
     """Non-boss monsters only: bosses are fought on purpose (GDD section 6)."""
     return Pool(MAIN_COMBAT_LABEL,
-                [(p, m["id"], m["level"], kill_xp_per_hour(m))
+                [(p, m["id"], m["level"], kill_xp_per_hour(m, per_whole))
                  for p, m in monsters if not m["boss"]],
                 "non-boss monster", "non-boss monsters", "non-boss monster level",
                 "targets")
@@ -448,7 +450,7 @@ def run(root):
                         % (skill, len(tools[skill])))
 
     if monsters:
-        pool = monster_pool(monsters)
+        pool = monster_pool(monsters, lib.kills_per_whole(root))
         bosses = len(monsters) - len(pool.entries)
         report.note("%s: %d monster file(s), %d checkable monsters (%d boss(es), "
                     "never counted); curve %s, %.2f band-skill hours a day"

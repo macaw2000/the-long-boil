@@ -9,11 +9,11 @@
       "boss": false,
       "weakness": "melee",
       "xp": 160,
-      "seconds_per_kill": 270,
-      "hp": 17626,
-      "max_hit": 117,
+      "seconds_per_kill": 45,
+      "hp": 2938,
+      "max_hit": 23,
       "hit_chance": 0.75,
-      "attack_interval_s": 15.0,
+      "attack_interval_s": 3.0,
       "evasion": 26
     },
     {
@@ -24,11 +24,11 @@
       "boss": false,
       "weakness": "marksmanship",
       "xp": 198,
-      "seconds_per_kill": 324,
-      "hp": 29726,
-      "max_hit": 155,
+      "seconds_per_kill": 54,
+      "hp": 4954,
+      "max_hit": 26,
       "hit_chance": 0.75,
-      "attack_interval_s": 18.0,
+      "attack_interval_s": 3.0,
       "evasion": 31
     },
     {
@@ -39,11 +39,11 @@
       "boss": false,
       "weakness": "aetherics",
       "xp": 238,
-      "seconds_per_kill": 378,
-      "hp": 42498,
-      "max_hit": 179,
+      "seconds_per_kill": 63,
+      "hp": 7083,
+      "max_hit": 26,
       "hit_chance": 0.75,
-      "attack_interval_s": 21.0,
+      "attack_interval_s": 3.0,
       "evasion": 37
     },
     {
@@ -54,11 +54,11 @@
       "boss": false,
       "weakness": "melee",
       "xp": 280,
-      "seconds_per_kill": 432,
-      "hp": 57678,
-      "max_hit": 204,
+      "seconds_per_kill": 72,
+      "hp": 9613,
+      "max_hit": 26,
       "hit_chance": 0.75,
-      "attack_interval_s": 24.0,
+      "attack_interval_s": 3.0,
       "evasion": 43
     },
     {

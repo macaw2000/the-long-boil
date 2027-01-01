@@ -35,7 +35,7 @@ describe("the While You Were Away ledger", () => {
   it("totals kills and their Crowns, and reports the Boiler running dry", () => {
     const armed = equip(newTinker({ "item.rustmoor.brass_spanner": 1, [RATION]: 300 }, 0, 0, 3), content, "item.rustmoor.brass_spanner");
     const queued = setQueue(armed, [
-      { actionId: RUNT, remaining: 1_000 },
+      { actionId: RUNT, remaining: 10_000 },
       { actionId: "action.rustmoor.smelt_brass_ingot", remaining: 1 },
     ]);
     const { events } = resolve(queued, content, 13 * HOUR);

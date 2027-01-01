@@ -123,9 +123,48 @@ function OverviewView() {
           </View>
         ))}
       </View>
+      {data.economy.map((week, index) => (
+        <View key={week.week} style={[ui.panel, { gap: 6 }]}>
+          <Text style={ui.heading}>{index === 0 ? "The economy this week" : `Week of ${week.week}`}</Text>
+          <Flow label="Crowns made" rows={week.made} />
+          <Flow label="Crowns spent" rows={week.spent} of={sumOf(week.made)} />
+          {week.goods.map((row) => (
+            <View key={row.item} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 12 }}>
+              <Text style={ui.text}>{GOODS[row.item] ?? row.item}</Text>
+              <Text style={ui.muted}>
+                {row.made.toLocaleString()} made · {row.used.toLocaleString()} used · {row.collectors.toLocaleString()} to collectors · {row.listed.toLocaleString()} listed · {row.sold.toLocaleString()} sold
+              </Text>
+            </View>
+          ))}
+        </View>
+      ))}
       <View style={{ alignSelf: "flex-start" }}>
         <Chip label="Refresh" active={false} onPress={reload} />
       </View>
+    </View>
+  );
+}
+
+const GOODS: Record<string, string> = {
+  "item.rustmoor.rat_scrap": "Rat Scrap",
+  "item.rustmoor.umbrella_silk": "Umbrella Silk",
+  "item.cinderworks.cinders": "Cinders",
+};
+
+const sumOf = (rows: { crowns: number }[]) => rows.reduce((sum, row) => sum + row.crowns, 0);
+
+/** Crowns in or out by source. `of` is what was made, to show the share of it spent against the 90% target. */
+function Flow({ label, rows, of }: { label: string; rows: { source: string; crowns: number }[]; of?: number }) {
+  return (
+    <View style={{ gap: 2 }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+        <Text style={ui.text}>{label}</Text>
+        <Text style={ui.number}>
+          {sumOf(rows).toLocaleString()}
+          {of ? <Text style={ui.muted}> · {Math.round((100 * sumOf(rows)) / of)}% of what was made (target 90%)</Text> : null}
+        </Text>
+      </View>
+      {rows.length > 0 && <Text style={ui.muted}>{rows.map((row) => `${row.source} ${row.crowns.toLocaleString()}`).join(" · ")}</Text>}
     </View>
   );
 }

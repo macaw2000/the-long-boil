@@ -560,6 +560,15 @@ def check_ledger(report, root, drop_files, tables, economy_by_zone, monsters):
 # --------------------------------------------------------------------------
 
 
+def cold_purse(low, high, per_whole):
+    """The mean Crowns of a cold kill (combat.json kill_time.worth, work order
+    055): a share of the purse rolled, never less than one Crown."""
+    purses = range(low, high + 1)
+    if per_whole == 1:
+        return (low + high) / 2.0
+    return sum(max(1.0, p / float(per_whole)) if p else 0.0 for p in purses) / len(purses)
+
+
 def faucet_report(report, root, schemas, tables, economy_by_zone):
     # Pacing's own loaders, so the faucet uses the monsters and the curve the
     # pacing check uses. Their failures are the pacing check's to report.
@@ -573,11 +582,14 @@ def faucet_report(report, root, schemas, tables, economy_by_zone):
             if check_pacing._positive_number(value):
                 hours_per_day = value
 
+    per_whole = lib.kills_per_whole(root)
+    ordinary = set(m["id"] for _p, m in monsters if not m["boss"])
     per_kill = {}
     crowns_range = {}
     for _path, _index, table in tables:
         crowns = table["crowns"]
-        per_kill.setdefault(table["monster"], (crowns["min"] + crowns["max"]) / 2.0)
+        per_kill.setdefault(table["monster"], cold_purse(crowns["min"], crowns["max"], per_whole)
+                            if table["monster"] in ordinary else (crowns["min"] + crowns["max"]) / 2.0)
         crowns_range.setdefault(table["monster"], (crowns["min"], crowns["max"]))
     speed = dict((m["id"], m["seconds_per_kill"]) for _p, m in monsters)
 
@@ -588,9 +600,10 @@ def faucet_report(report, root, schemas, tables, economy_by_zone):
                         % HOURS_PER_DAY_KEY)
         else:
             report.note("Crown faucet: %s combat hours a day from the curve, no "
-                        "main-skill share; Crowns per kill is the mean of min and max"
-                        % _num(hours_per_day))
-        pool = check_pacing.monster_pool(monsters)
+                        "main-skill share; Crowns per kill is the mean of min and max%s"
+                        % (_num(hours_per_day), "" if per_whole == 1 else
+                           ", for a cold kill a share of 1/%d and never under 1" % per_whole))
+        pool = check_pacing.monster_pool(monsters, per_whole)
         for start, end in ZONE_BANDS:
             _band_faucet(report, pool.entries, start, end, per_kill, speed,
                          hours_per_day)
@@ -761,7 +774,7 @@ def sink_report(report, root, schemas, per_kill, economies, economy_by_zone):
     costs = inputs[2]
     combat = _Combat(root, schemas, curve)
     by_id = dict((m["id"], m) for _p, m in monsters)
-    pool = check_pacing.monster_pool(monsters).entries
+    pool = check_pacing.monster_pool(monsters, lib.kills_per_whole(root)).entries
     cooking = [(p, a) for p, a in actions if a["skill"] == COOKING]
     cook_pool = check_pacing.action_pool(COOKING, cooking).entries
     recipes = dict((a["id"], a) for _p, a in cooking)

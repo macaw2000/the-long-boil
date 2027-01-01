@@ -68,7 +68,10 @@ export interface Tool {
 
 export interface DropEntry {
   item: string;
+  /** The chance on a whole kill. */
   chance: number;
+  /** The chance on a cold kill, where it is not the usual one (coldChance). */
+  cold_chance?: number;
   qty_min: number;
   qty_max: number;
 }
@@ -277,7 +280,22 @@ export function planBoss(c: CombatConstants, f: Fighter, m: Monster, heal: numbe
   const mB = (m.attack_interval_s * pool) / boss.mean;
   const vB = (m.attack_interval_s ** 2 * pool * (boss.second - boss.mean ** 2)) / boss.mean ** 3;
   const z = (mB - mP) / Math.sqrt(vP + vB);
-  return { win: 0.5 * (1 + erf(z / Math.SQRT2)), seconds: Math.max(m.seconds_per_kill, c.BETWEEN_KILLS_S! + mP) };
+  return { win: 0.5 * (1 + erf(z / Math.SQRT2)), seconds: Math.max(m.seconds_per_kill, (c.BETWEEN_BOSSES_S ?? c.BETWEEN_KILLS_S!) + mP) };
+}
+
+/**
+ * What a kill is worth (work order 055): 1 for a hot kill, a whole one, and a
+ * sixth for a cold one, which takes a sixth of the time a kill used to. XP,
+ * the purse, chance drops and everything that counts kills go by it, so an
+ * hour's fighting comes to what it did; only the usual goods come faster.
+ */
+export function killWorth(content: Content, hot: boolean): number {
+  return hot ? 1 : 1 / content.killsPerWhole;
+}
+
+/** A cold kill's chance of a drop: the usual goods every time, a chance drop by the kill's worth, unless the table sets its own. */
+export function coldChance(entry: DropEntry, killsPerWhole: number): number {
+  return entry.cold_chance ?? (entry.chance >= 1 ? 1 : entry.chance / killsPerWhole);
 }
 
 /** XP a kill pays each combat skill: the main share to the weapon's style, the rest split. */

@@ -20,6 +20,8 @@ export interface MonstersKilled {
   at: number;
   monsterId: string;
   count: number;
+  /** What the run is worth in whole kills. */
+  worth: number;
   /** Totals over the run. */
   xp: Record<string, number>;
   crowns: number;
@@ -37,7 +39,7 @@ function addAll(into: Record<string, number>, from: Record<string, number>) {
 
 /** A kill with nothing about it worth a row of its own. */
 function plain(event: GameEvent): event is Kill {
-  return event.type === "monster_killed" && !event.hot && !event.first && !event.rare && !event.page;
+  return event.type === "monster_killed" && event.worth < 1 && !event.first && !event.rare && !event.page;
 }
 
 /** The events as the log keeps them, in order. A run of one stays a monster_killed. */
@@ -54,6 +56,7 @@ export function foldKills(events: readonly GameEvent[]): LoggedEvent[] {
         at: last.at,
         monsterId: first.monsterId,
         count: run.length,
+        worth: run.length * first.worth,
         xp: {},
         crowns: 0,
         consumed: {},

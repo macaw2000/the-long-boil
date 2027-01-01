@@ -106,6 +106,23 @@ def load_json(root, relpath):
         return None, "cannot be read: %s" % exc
 
 
+def kills_per_whole(root):
+    """combat.json kill_time.worth.COLD_KILLS_PER_WHOLE.value (work order 055):
+    how many cold kills of an ordinary monster come to one whole kill, which is
+    what a monster's xp and drop table state. 1 when no combat model sets it.
+    The combat check reports a bad value."""
+    for path in content_files(root):
+        data, error = load_json(root, path)
+        if error or not isinstance(data, dict) or data.get("schema") != "tuning.combat/1":
+            continue
+        value = data
+        for key in ("kill_time", "worth", "COLD_KILLS_PER_WHOLE", "value"):
+            value = value.get(key) if isinstance(value, dict) else None
+        if isinstance(value, int) and not isinstance(value, bool) and value >= 1:
+            return value
+    return 1
+
+
 def content_files(root):
     """Content files: everything under content/ except the register."""
     return [p for p in walk_files(root, CONTENT_DIR) if p != REGISTER_PATH]
