@@ -1,6 +1,6 @@
 {
   "schema": "storylet/1",
-  "revision": 2,
+  "revision": 3,
   "id": "prologue.sprocket_row.brass_plate",
   "act": 0,
   "location": "sprocket_row",
@@ -10,12 +10,14 @@
     "record.check_ins": ">=3"
   },
   "nerve": 1,
-  "description": "Clearing out the workbench drawer, you lift a lining stiff with old oil and find a brass plate the size of a playing card. Someone has scratched a gauge reading into it with a scriber, neatly, in small upright figures very like the H. Vane inside the binding. This morning's Brass Gazette, the city's newspaper, lies folded on the bench beside it, with the Board's Gauge Reading on its front page, as it has every morning of your life. The two figures are not the same. Professor Brassbuckle, who was watching you work, is suddenly very interested in the Boiler.",
+  "description": "In Hester's drawer, under the lining, is a brass plate, a gauge reading scratched into it in small upright figures. This morning's Brass Gazette prints the Board's reading. The two are not the same. Brassbuckle is suddenly very interested in the Boiler.",
+  "full": "Clearing out the workbench drawer, you lift a lining stiff with old oil and find a brass plate the size of a playing card. Someone has scratched a gauge reading into it with a scriber, neatly, in small upright figures very like the H. Vane inside the binding. This morning's Brass Gazette, the city's newspaper, lies folded on the bench beside it, with the Board's Gauge Reading on its front page, as it has every morning of your life. The two figures are not the same. Professor Brassbuckle, who was watching you work, is suddenly very interested in the Boiler.",
   "options": [
     {
-      "label": "Hold up the plate and ask Brassbuckle why Hester kept it.",
+      "label": "Hold up the plate, and ask Brassbuckle why Hester kept it.",
       "success": {
-        "text": "Brassbuckle looks at the plate for exactly as long as it takes to decide not to. Then she asks whether you have oiled the Boiler's feed pump, whether the rats have been at the Rations, and whether you have eaten. By the time you have answered all three, the plate is back on the bench and the conversation is somewhere near the price of copper.",
+        "text": "Brassbuckle looks at the plate for exactly as long as it takes to decide not to. Have you oiled the feed pump? Have you eaten? By your second answer, the conversation is somewhere near the price of copper.",
+        "full": "Brassbuckle looks at the plate for exactly as long as it takes to decide not to. Then she asks whether you have oiled the Boiler's feed pump, whether the rats have been at the Rations, and whether you have eaten. By the time you have answered all three, the plate is back on the bench and the conversation is somewhere near the price of copper.",
         "note": "A brass plate from Hester Vane's workbench bears a scratched gauge reading. It does not match the Board's Gauge Reading, printed each morning in the Brass Gazette.",
         "changes": {
           "flag.asked_brassbuckle_plate": 1,
@@ -24,9 +26,10 @@
       }
     },
     {
-      "label": "Slip the plate into your waistcoat pocket and say nothing.",
+      "label": "Slip the plate into your pocket and say nothing.",
       "success": {
-        "text": "The plate goes into your pocket and sits there, heavier than a playing card has any right to be. Brassbuckle's shoulders come down an inch. She hands you a No. 4 spanner and points at the Boiler's feed pump, and neither of you mentions the Gazette.",
+        "text": "It sits in your pocket, heavier than a playing card has any right to be. Brassbuckle's shoulders come down an inch. She hands you a No. 4 spanner and points at the feed pump. Neither of you mentions the Gazette.",
+        "full": "The plate goes into your pocket and sits there, heavier than a playing card has any right to be. Brassbuckle's shoulders come down an inch. She hands you a No. 4 spanner and points at the Boiler's feed pump, and neither of you mentions the Gazette.",
         "note": "A brass plate from Hester Vane's workbench bears a scratched gauge reading. It does not match the Board's Gauge Reading, printed each morning in the Brass Gazette.",
         "changes": {
           "flag.kept_brass_plate": 1,

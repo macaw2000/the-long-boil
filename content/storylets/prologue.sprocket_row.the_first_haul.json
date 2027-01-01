@@ -10,21 +10,24 @@
     "item.rustmoor.umbrella_silk": ">=3"
   },
   "nerve": 1,
-  "description": "You come up through the hole in the floor with an armful of black silk, a pocketful of scrap, and a good many small holes in your stockings. Caught in the silk is a corner of ruled paper, soft from a year in a nest: the foot of a column of figures in brown ink, and a question mark pressed hard enough to go through. Professor Brassbuckle looks at the silk, at your ankles, and for rather longer at the paper, and passes no remark on any of them. Then the brass tube over the bench rattles, once, and is still. \"That will be the Pneumatic Post,\" she says. \"It has noticed that somebody lives here.\"",
+  "description": "You come up with an armful of black silk. Caught in it is a corner of ruled paper: four figures, and a question mark pressed right through. Then the brass tube over the bench rattles. \"The Pneumatic Post,\" says Brassbuckle. \"It has noticed you.\"",
+  "full": "You come up through the hole in the floor with an armful of black silk, a pocketful of scrap, and a good many small holes in your stockings. Caught in the silk is a corner of ruled paper, soft from a year in a nest: the foot of a column of figures in brown ink, and a question mark pressed hard enough to go through. Professor Brassbuckle looks at the silk, at your ankles, and for rather longer at the paper, and passes no remark on any of them. Then the brass tube over the bench rattles, once, and is still. \"That will be the Pneumatic Post,\" she says. \"It has noticed that somebody lives here.\"",
   "options": [
     {
-      "label": "Put your ear to the tube, and listen for what is coming.",
+      "label": "Put your ear to the tube and listen.",
       "success": {
-        "text": "You put your ear to the brass. Somewhere along the tube something is travelling, with a sound like a marble rolling down a drain in another house. It stops, as if to be sure of the address, and comes on again. Brassbuckle watches you listen. \"It does that at every bend,\" she says. \"It will get here when it gets here, and not before.\" She gets up, and puts the keys of No. 9 on the bench. \"In my experience the Post brings the bills first, and the good news when it remembers.\"",
+        "text": "Something is travelling towards you, like a marble down a drain in another house. \"It will get here when it gets here,\" says Brassbuckle, and puts the keys of No. 9 on the bench. \"The Post brings the bills first.\"",
+        "full": "You put your ear to the brass. Somewhere along the tube something is travelling, with a sound like a marble rolling down a drain in another house. It stops, as if to be sure of the address, and comes on again. Brassbuckle watches you listen. \"It does that at every bend,\" she says. \"It will get here when it gets here, and not before.\" She gets up, and puts the keys of No. 9 on the bench. \"In my experience the Post brings the bills first, and the good news when it remembers.\"",
         "changes": {
           "prologue.progress": 9
         }
       }
     },
     {
-      "label": "Leave the tube to its business, and smooth the paper flat on the bench beside your silk and scrap.",
+      "label": "Leave the tube, and smooth the paper flat on the bench.",
       "success": {
-        "text": "The silk goes on the bench in a black heap, and the scrap beside it in a brown one. Both heaps are yours: not left to you, not contents included, but fetched. The paper goes under the foot of the vice, where a draught will not have it: four figures and the question mark, and nothing to say what they count. Behind you the tube rattles again. Brassbuckle gets up and puts the keys of No. 9 down next to the silk. \"Leave the tube to itself,\" she says, looking at the vice. \"Whatever it is bringing will come in its own time. It has never yet brought anything that would not keep.\"",
+        "text": "Nothing says what the figures count. You put the paper under the foot of the vice. Brassbuckle puts the keys of No. 9 down beside it, and looks at it a little too long.",
+        "full": "The silk goes on the bench in a black heap, and the scrap beside it in a brown one. Both heaps are yours: not left to you, not contents included, but fetched. The paper goes under the foot of the vice, where a draught will not have it: four figures and the question mark, and nothing to say what they count. Behind you the tube rattles again. Brassbuckle gets up and puts the keys of No. 9 down next to the silk. \"Leave the tube to itself,\" she says, looking at the vice. \"Whatever it is bringing will come in its own time. It has never yet brought anything that would not keep.\"",
         "changes": {
           "prologue.progress": 9
         }

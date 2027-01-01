@@ -1,7 +1,7 @@
 # Work order 054: the story in a breath
 
 **Agents:** the lead session for the schema, client and zone gate. `scrivener` for the short text; `toolwright` for the limits; `inspector` on reveal limits; `educator` to cold-read; `registrar` for the revised rows.
-**Status:** approved by Jeremy (31 December 2026). Code built 31 December 2026, not shipped. The 10 Prologue scenes are drafted in `docs/drafts/054-prologue.md` and wait on his edit.
+**Status:** approved by Jeremy (31 December 2026). Code and the 10 short Prologue scenes shipped 31 December 2026; Jeremy passed the drafts as written. The other 43 scenes and the letters are still to do.
 **Blocks:** nothing. Can run beside 055.
 
 ## Why this one

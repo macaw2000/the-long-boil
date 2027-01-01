@@ -1,7 +1,7 @@
 # Work order 055: fights in seconds
 
 **Agents:** `assayer` for the baseline walk; `draftsman` to re-solve the monsters and drops; the lead session for the rules, event log and client; `toolwright` for the checks; `inspector`.
-**Status:** approved by Jeremy (31 December 2026), with every kill paying something. Built 31 December 2026, not shipped: waits on Jeremy playing it, and on the inspector.
+**Status:** approved by Jeremy (31 December 2026), with every kill paying something. Shipped 31 December 2026. Not yet reviewed by the inspector.
 **Blocks:** nothing, but do it before 059, which adds drops.
 
 ## Why this one

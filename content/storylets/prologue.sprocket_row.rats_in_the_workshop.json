@@ -9,12 +9,14 @@
     "record.check_ins": ">=1"
   },
   "nerve": 1,
-  "description": "Under the floor something is scratching, the way a thing scratches when it has found what it came for. A board by the bench lifts. A Rust Rat comes up through the gap, the size of a terrier and the colour of an old nail: a rat that steals metal, and has come for your new spanners. Another follows. The first takes a spanner off the bench in its teeth and looks at you. The second bites your ankle on its way past, hard enough to go through the stocking. Under the board is a hole, and under the hole, a long way down, the scrapyards.",
+  "description": "A floorboard lifts. A Rust Rat comes up through the gap, the size of a terrier and the colour of an old nail, and takes a spanner off your bench. A second bites your ankle in passing. Far below the hole are the scrapyards.",
+  "full": "Under the floor something is scratching, the way a thing scratches when it has found what it came for. A board by the bench lifts. A Rust Rat comes up through the gap, the size of a terrier and the colour of an old nail: a rat that steals metal, and has come for your new spanners. Another follows. The first takes a spanner off the bench in its teeth and looks at you. The second bites your ankle on its way past, hard enough to go through the stocking. Under the board is a hole, and under the hole, a long way down, the scrapyards.",
   "options": [
     {
-      "label": "Grab a spanner from the bench and go for the rat that has yours.",
+      "label": "Grab a spanner and go for the rat that has yours.",
       "success": {
-        "text": "You catch it a ringing blow across the back. It drops your spanner, and a fistful of rusty scrap besides, and goes down the hole after its friend. You stand over the gap with your ankle bleeding into your shoe and listen to them go: down, and down, and then, very faintly, a great many more of them. They will be back tonight. Better to go down and meet them first.",
+        "text": "One ringing blow. The rat drops your spanner, and a fistful of scrap besides, and goes back down the hole. Below, a great many more are scratching. They will be back tonight. Better to go down and meet them first.",
+        "full": "You catch it a ringing blow across the back. It drops your spanner, and a fistful of rusty scrap besides, and goes down the hole after its friend. You stand over the gap with your ankle bleeding into your shoe and listen to them go: down, and down, and then, very faintly, a great many more of them. They will be back tonight. Better to go down and meet them first.",
         "changes": {
           "item.rustmoor.rat_scrap": "+3",
           "prologue.progress": 8
@@ -22,29 +24,32 @@
       }
     },
     {
-      "label": "Drag the tool chest over the gap, and keep the rest of the spanners safe.",
+      "label": "Drag the tool chest over the gap and save the rest.",
       "success": {
-        "text": "The chest goes over the hole with a rat's tail still in it, briefly. The rat with the spanner lets go of it to get past, and both of them are gone. Your spanners are all accounted for. Through the boards the scratching goes on, further down each minute, until it joins a great deal more scratching a long way below. A chest will hold them for a night. It will not hold them for good, and it drags aside as easily as it dragged across. The hole is still there when you are ready to go down after them.",
+        "text": "The rat drops your spanner to squeeze past, and the chest goes over the hole. It will hold them for a night, not for good. It drags aside easily enough when you are ready to go down.",
+        "full": "The chest goes over the hole with a rat's tail still in it, briefly. The rat with the spanner lets go of it to get past, and both of them are gone. Your spanners are all accounted for. Through the boards the scratching goes on, further down each minute, until it joins a great deal more scratching a long way below. A chest will hold them for a night. It will not hold them for good, and it drags aside as easily as it dragged across. The hole is still there when you are ready to go down after them.",
         "changes": {
           "prologue.progress": 8
         }
       }
     },
     {
-      "label": "Go in up to the shoulder after the second rat, for whatever it has already carried off. Your Tinkering sets the odds.",
+      "label": "Reach down the hole after the second rat, for its takings.",
       "challenge": {
         "quality": "tinkering",
         "difficulty": 2
       },
       "success": {
-        "text": "A bench teaches you what a thing is by the feel of it, and the thing under the boards is a nest: silk, wire, and a year of what the rats have carried out of this workshop with nobody to stop them. You come up with both fists full of scrap and a rat's considered opinion of you, delivered at speed and from a safe distance. Below, the scratching goes down, and down, and joins a great deal more of it. They will be back tonight. Better to go down and meet them first.",
+        "text": "Your hand finds a nest: silk, wire, and a year of what the rats have carried out of here. You come up with both fists full. Below, a great many more are scratching. Better to go down and meet them.",
+        "full": "A bench teaches you what a thing is by the feel of it, and the thing under the boards is a nest: silk, wire, and a year of what the rats have carried out of this workshop with nobody to stop them. You come up with both fists full of scrap and a rat's considered opinion of you, delivered at speed and from a safe distance. Below, the scratching goes down, and down, and joins a great deal more of it. They will be back tonight. Better to go down and meet them first.",
         "changes": {
           "item.rustmoor.rat_scrap": "+8",
           "prologue.progress": 8
         }
       },
       "failure": {
-        "text": "The rat finds your hand before your hand finds anything. You come up with a bite across three knuckles, one piece of scrap that was very likely holding the floor together, and a new respect for the dark. Professor Brassbuckle, who has not got up, says that there is iodine in the tea caddy, and that it stings. It does. Below, the scratching goes down, and down, and joins a great deal more of it. Better to go down and meet them with something in your hand.",
+        "text": "The rat finds your hand first. You come up with a bite and one piece of scrap. \"There is iodine in the tea caddy,\" says Brassbuckle. \"It stings.\" It does. Next time, go down with something in your hand.",
+        "full": "The rat finds your hand before your hand finds anything. You come up with a bite across three knuckles, one piece of scrap that was very likely holding the floor together, and a new respect for the dark. Professor Brassbuckle, who has not got up, says that there is iodine in the tea caddy, and that it stings. It does. Below, the scratching goes down, and down, and joins a great deal more of it. Better to go down and meet them with something in your hand.",
         "changes": {
           "needle.scald": "+1",
           "item.rustmoor.rat_scrap": "+1",

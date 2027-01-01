@@ -1,6 +1,6 @@
 {
   "schema": "storylet/1",
-  "revision": 2,
+  "revision": 3,
   "id": "prologue.polytechnic.the_lift_lecture",
   "act": 0,
   "location": "polytechnic",
@@ -10,12 +10,14 @@
     "record.check_ins": ">=3"
   },
   "nerve": 1,
-  "description": "Brassbuckle's first-year lecture is the one every child in Kettleport could give, and she gives it anyway, with slides. Long ago the sea below began to boil, and the town rode its steam up into the sky; the city calls that boiling sea the Scald. It has flown ever since. How high it flies is the business of the Board of Gauges, who read the city's great pressure gauges every morning and say how high Kettleport will fly that day. She ends on a slide of the gauges themselves, taller than the men polishing them. Then she asks for questions, in the voice of a woman who would prefer there were none.",
+  "description": "Brassbuckle gives the lecture every child in Kettleport could give. Long ago the sea began to boil, and the town rode its steam into the sky. That sea is the Scald. Each morning the Board of Gauges says how high the city flies. \"Questions?\"",
+  "full": "Brassbuckle's first-year lecture is the one every child in Kettleport could give, and she gives it anyway, with slides. Long ago the sea below began to boil, and the town rode its steam up into the sky; the city calls that boiling sea the Scald. It has flown ever since. How high it flies is the business of the Board of Gauges, who read the city's great pressure gauges every morning and say how high Kettleport will fly that day. She ends on a slide of the gauges themselves, taller than the men polishing them. Then she asks for questions, in the voice of a woman who would prefer there were none.",
   "options": [
     {
-      "label": "Take careful notes, and ask a good question about how the great gauges are read.",
+      "label": "Ask how the great gauges are read, and take notes.",
       "success": {
-        "text": "It is a very good question, and Brassbuckle answers it for twenty minutes, with diagrams, in a way that makes the whole room late for dinner. Afterwards she lends you her own notes on the great gauges. They are in three colours of ink and better than any book in the library.",
+        "text": "A very good question. The answer makes the whole room late for dinner. Afterwards Brassbuckle lends you her own notes on the gauges. They are in three colours of ink, and better than any book in the library.",
+        "full": "It is a very good question, and Brassbuckle answers it for twenty minutes, with diagrams, in a way that makes the whole room late for dinner. Afterwards she lends you her own notes on the great gauges. They are in three colours of ink and better than any book in the library.",
         "note": "The Board of Gauges reads the city's great pressure gauges every morning and says how high Kettleport will fly. The boiling sea below the city is called the Scald.",
         "changes": {
           "favour.polytechnic": "+1",
@@ -24,9 +26,10 @@
       }
     },
     {
-      "label": "Ask how far the Scald has climbed since the town first rose.",
+      "label": "Ask how far the Scald has climbed since the town rose.",
       "success": {
-        "text": "The lecture hall goes quiet, the way a room does when someone says a thing out loud that everyone has thought. \"Further than it did,\" says Brassbuckle, \"and never as far as the city can climb. That is the whole of engineering, and the whole of this course.\" Several students look at you on the way out. One of them nods.",
+        "text": "The hall goes quiet. \"Further than it did,\" says Brassbuckle, \"and never as far as the city can climb. That is the whole of engineering.\" Several students look at you on the way out. One of them nods.",
+        "full": "The lecture hall goes quiet, the way a room does when someone says a thing out loud that everyone has thought. \"Further than it did,\" says Brassbuckle, \"and never as far as the city can climb. That is the whole of engineering, and the whole of this course.\" Several students look at you on the way out. One of them nods.",
         "note": "The Board of Gauges reads the city's great pressure gauges every morning and says how high Kettleport will fly. The boiling sea below the city is called the Scald.",
         "changes": {
           "prologue.progress": 70

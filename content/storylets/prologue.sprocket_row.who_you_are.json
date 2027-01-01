@@ -9,12 +9,14 @@
     "record.check_ins": ">=1"
   },
   "nerve": 1,
-  "description": "The spanners turn on the bench. Professor Brassbuckle, who has the keys, sits on the stool by the Boiler as if she has sat there before. No. 9 was Hester Vane's workshop. One morning Hester left in the middle of a job, with a kettle still in the vice and its spout on the bench beside it, and she has not come back. Nobody has seen her since. Brassbuckle looks at the kettle, then at you. \"The solicitor's letter says No. 9 is yours,\" she says. \"It does not say why.\"",
+  "description": "Professor Brassbuckle has the keys to No. 9. It was Hester Vane's. One morning she left a kettle half mended in the vice, and nobody has seen her since. \"The solicitor's letter says it is yours,\" she says. \"It does not say why.\"",
+  "full": "The spanners turn on the bench. Professor Brassbuckle, who has the keys, sits on the stool by the Boiler as if she has sat there before. No. 9 was Hester Vane's workshop. One morning Hester left in the middle of a job, with a kettle still in the vice and its spout on the bench beside it, and she has not come back. Nobody has seen her since. Brassbuckle looks at the kettle, then at you. \"The solicitor's letter says No. 9 is yours,\" she says. \"It does not say why.\"",
   "options": [
     {
-      "label": "You were Hester's apprentice. You learned the trade at this bench, until the morning she did not open up.",
+      "label": "You were Hester's apprentice, until the morning she did not open up.",
       "success": {
-        "text": "Brassbuckle nods, as if a sum has come out. \"Then you know where she kept the oil, and I need not show you.\" You do know. It is behind the flour tin, where it always was, and the flour tin is empty, as it always was. When No. 9 was locked up you took a hired bench across the city, and mended other people's kettles for a year. The Row never learned your name: Hester kept you at the back and did her own talking. Whatever she was in the middle of, she did not tell you either. You leave the kettle in the vice. It seems wrong to finish it for her.",
+        "text": "\"Then you know where she kept the oil,\" says Brassbuckle. You do: behind the flour tin. Hester kept you at the back, and never told the Row your name. You leave the kettle. It seems wrong to finish it.",
+        "full": "Brassbuckle nods, as if a sum has come out. \"Then you know where she kept the oil, and I need not show you.\" You do know. It is behind the flour tin, where it always was, and the flour tin is empty, as it always was. When No. 9 was locked up you took a hired bench across the city, and mended other people's kettles for a year. The Row never learned your name: Hester kept you at the back and did her own talking. Whatever she was in the middle of, she did not tell you either. You leave the kettle in the vice. It seems wrong to finish it for her.",
         "changes": {
           "flag.origin_apprentice": 1,
           "prologue.progress": 4
@@ -22,9 +24,10 @@
       }
     },
     {
-      "label": "Hester was family, a distant branch of it. Her will named you for No. 9, contents included.",
+      "label": "You are family, distantly. Her will named you, contents included.",
       "success": {
-        "text": "\"Family,\" says Brassbuckle, and looks at you more carefully, as if checking for the likeness. She does not say whether she finds it. You met Hester twice that you can remember, at a wedding and a funeral, and she spent both of them looking at the clock. The clock is here now, on the wall above the bench. It keeps very good time.",
+        "text": "Brassbuckle looks for a likeness, and does not say if she finds it. You met Hester twice, at a wedding and a funeral, and she watched the clock at both. It is on the wall here, keeping very good time.",
+        "full": "\"Family,\" says Brassbuckle, and looks at you more carefully, as if checking for the likeness. She does not say whether she finds it. You met Hester twice that you can remember, at a wedding and a funeral, and she spent both of them looking at the clock. The clock is here now, on the wall above the bench. It keeps very good time.",
         "changes": {
           "flag.origin_relative": 1,
           "prologue.progress": 4
@@ -32,9 +35,10 @@
       }
     },
     {
-      "label": "You never met Hester Vane. She put your name down for No. 9, and nobody can tell you why.",
+      "label": "You never met her. Nobody can tell you why she chose you.",
       "success": {
-        "text": "Brassbuckle takes off her spectacles, polishes them, puts them back on, and finds you still a stranger. \"Hester never did anything without a reason,\" she says, \"and never once explained one.\" You look round at the bench, the hooks and the kettle in the vice, and try to see what Hester saw in you from here. Nothing in the workshop is saying.",
+        "text": "Brassbuckle takes off her spectacles, polishes them, puts them back on, and finds you still a stranger. \"Hester never did anything without a reason,\" she says, \"and never once explained one.\"",
+        "full": "Brassbuckle takes off her spectacles, polishes them, puts them back on, and finds you still a stranger. \"Hester never did anything without a reason,\" she says, \"and never once explained one.\" You look round at the bench, the hooks and the kettle in the vice, and try to see what Hester saw in you from here. Nothing in the workshop is saying.",
         "changes": {
           "flag.origin_stranger": 1,
           "prologue.progress": 4
