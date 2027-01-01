@@ -1,0 +1,20 @@
+{
+  "schema": "tuning.den/1",
+  "id": "tuning.global.den",
+  "revision": 1,
+  "opens_at_combat_level": 15,
+  "seats": 3,
+  "level": 18,
+  "strength": 1.55,
+  "party_hp": 2.4,
+  "rooms": [["nest"], ["biters"], ["plated"], ["nest", "biters"], ["brute"]],
+  "boss": { "kind": "scrapjaw", "name": "Scrapjaw", "monster": "monster.rustmoor.scrapjaw", "count": 1, "hp": 16, "hit": 0.11, "interval_s": 6, "plate": 0.2, "answers": ["haymaker", "rivet"], "line": "He has seen you coming since the first room.", "advice": "Come to him with health to spare. Haymaker and Rivet do the work, and a guard each keeps three of you standing." },
+  "hand": { "name": "Hired hand", "level": 15, "share": 1.05, "kit": { "attacks": ["sweep", "haymaker"], "guard": "brace", "dial": 60 } },
+  "key": "item.rustmoor.den_key",
+  "rest_after_loss_minutes": 60,
+  "crowns": { "min": 52, "max": 104 },
+  "cleaver": { "item": "item.rustmoor.scrapjaws_cleaver", "chance": 0.02 },
+  "pieces": { "items": ["item.rustmoor.dinner_lid_helm", "item.rustmoor.den_plate_coat", "item.rustmoor.scrapjaws_tooth"], "chance": 0.15, "sure_by": 5 },
+  "lending_tokens": 1,
+  "derivation": "Work order 059, built 1 January 2027. In scripts/sim/den.mjs (400 runs a figure): three of combat level 18 in bench gear with sensible kits win 52%, one of them with two hired hands 19%, and three of level 20 nearly always. Runs cost no time, so a loss sends whoever went home for an hour; without that, one in five is only five presses. A key is 864 labour-seconds, which the market rate (economy-rustmoor.json anchors) puts at 120 Crowns; the purse is twice Scrapjaw's own, 78 on average, so the Den is gone to for its loot and not its Crowns. At 15% a win and the fifth win for certain the first piece comes after 3.7 wins on average and all three after 11. The pieces give what the bench's do at level 26."
+}

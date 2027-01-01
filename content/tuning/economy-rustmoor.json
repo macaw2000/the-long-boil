@@ -214,6 +214,26 @@
       "bound": false,
       "collector_price": 15,
       "collector_weekly_cap": 66
+    },
+    "item.rustmoor.den_key": {
+      "bound": false,
+      "collector_price": null,
+      "collector_weekly_cap": null
+    },
+    "item.rustmoor.dinner_lid_helm": {
+      "bound": true,
+      "collector_price": null,
+      "collector_weekly_cap": null
+    },
+    "item.rustmoor.den_plate_coat": {
+      "bound": true,
+      "collector_price": null,
+      "collector_weekly_cap": null
+    },
+    "item.rustmoor.scrapjaws_tooth": {
+      "bound": true,
+      "collector_price": null,
+      "collector_weekly_cap": null
     }
   },
   "anchors": {

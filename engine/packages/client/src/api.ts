@@ -1,7 +1,7 @@
 // The server's HTTP API, as the client sees it. The shapes mirror
 // packages/server/src/tinkers.ts and packages/rules/src/ledger.ts.
 
-import type { Ability, AbilityKey, CrawlRun, FoeKind, Kit, Ranks } from "@long-boil/rules";
+import type { Ability, AbilityKey, CrawlRun, DenLoot, FoeKind, Kit, Ranks } from "@long-boil/rules";
 import { bearerToken } from "./auth";
 
 const BASE = process.env.EXPO_PUBLIC_API_URL ?? "http://127.0.0.1:3000";
@@ -183,6 +183,8 @@ export interface Tinker {
   workOrders: number;
   /** Lamps ready for the Crawlways. */
   lamps: number;
+  /** Parties for the Den asking for this Tinker. */
+  denCalls: number;
   /** How the Tinker looks; `picked` is false until the player has chosen a body. */
   look: Wearing & { picked: boolean };
 }
@@ -370,6 +372,43 @@ export interface CrawlView {
   foes: { kind: FoeKind; name: string; monster: string; line: string; advice: string; answers: AbilityKey[]; count: number }[];
   dial: { min: number; max: number };
 }
+
+/** One run of the Den, as everyone on it sees it (packages/server/src/den.ts). */
+export interface DenRunView {
+  id: number;
+  at: string;
+  won: boolean;
+  cleared: number;
+  rooms: FoeKind[][];
+  party: { id: number | null; name: string; lent: boolean; damage: number; healed: number; loot: DenLoot | null }[];
+  after: number[][];
+  left: { kind: FoeKind; share: number }[];
+}
+
+/** Scrapjaw's Den as one Tinker sees it. */
+export interface DenView {
+  opensAt: number;
+  level: number;
+  key: { item: string; held: number };
+  /** What keeps this Tinker from going, or null. */
+  wants: string | null;
+  restUntil: string | null;
+  restMinutes: number;
+  wins: number;
+  rooms: FoeKind[][];
+  foes: { kind: FoeKind; name: string; monster: string; line: string; advice: string; count: number }[];
+  seats: number;
+  hand: { name: string; level: number };
+  lends: boolean;
+  lendingTokens: number;
+  party: { id: number; leads: boolean; seats: { tinker: { id: number; name: string }; kind: "in" | "invited" | "lent"; leader: boolean; wants: string | null }[] } | null;
+  invites: { party: number; leader: { id: number; name: string } }[];
+  inGuild: boolean;
+  mates: { id: number; name: string; level: number; lends: boolean }[];
+  loot: { crowns: { min: number; max: number }; cleaver: { item: string; chance: number }; pieces: { item: string; held: boolean }[]; chance: number; sureIn: number };
+  runs: DenRunView[];
+}
+export type DenOutcome = { den: DenView; outcome: Outcome | null };
 
 export type CrawlOutcome = Outcome & { crawl: CrawlView; run: CrawlRun | null };
 
@@ -606,7 +645,7 @@ export interface LeaderboardView {
   you: LeaderboardRow | null;
 }
 
-export type ChatChannel = "city" | "trade" | "help" | "recruit" | "guild" | "whisper";
+export type ChatChannel = "city" | "trade" | "help" | "recruit" | "guild" | "party" | "whisper";
 
 export interface WhisperConversation {
   with: { id: number; name: string };
@@ -628,7 +667,7 @@ export interface ChatView {
 }
 
 /** What the live connection pushes (packages/server/src/live.ts). */
-export type Notice = { type: "changed" } | { type: "mutes" } | { type: "guild" } | { type: "chat"; message: ChatMessage };
+export type Notice = { type: "changed" } | { type: "mutes" } | { type: "guild" } | { type: "party" } | { type: "chat"; message: ChatMessage };
 
 /** The live connection's address, on the same server as the HTTP API. */
 /** A page of Hester's Ledger; its title and text come only once the page is held (server pages.ts). */
@@ -797,6 +836,13 @@ export const api = {
   crawl: (id: number) => request<CrawlOutcome>("GET", `/tinkers/${id}/crawl`),
   runCrawl: (id: number) => request<CrawlOutcome>("POST", `/tinkers/${id}/crawl`),
   buyRank: (id: number, ability: AbilityKey) => request<CrawlOutcome>("POST", `/tinkers/${id}/crawl/ranks/${ability}`),
+  den: (id: number) => request<DenOutcome>("GET", `/tinkers/${id}/den`),
+  enterDen: (id: number) => request<DenOutcome>("POST", `/tinkers/${id}/den`),
+  lendForDen: (id: number, lends: boolean) => request<DenOutcome>("PUT", `/tinkers/${id}/den/lends`, { lends }),
+  askToDen: (id: number, other: number) => request<DenOutcome>("POST", `/tinkers/${id}/den/invite/${other}`),
+  borrowForDen: (id: number, other: number) => request<DenOutcome>("POST", `/tinkers/${id}/den/borrow/${other}`),
+  joinDen: (id: number, party: number) => request<DenOutcome>("POST", `/tinkers/${id}/den/parties/${party}/join`),
+  leaveDen: (id: number, party: number, who: number) => request<DenOutcome>("DELETE", `/tinkers/${id}/den/parties/${party}/seats/${who}`),
   setKit: (id: number, kit: Kit) => request<CrawlOutcome>("PUT", `/tinkers/${id}/crawl/kit`, kit),
   desk: (id: number) => request<DeskOutcome>("GET", `/tinkers/${id}/work-orders`),
   chooseSeal: (id: number, offer: number, order: string) => request<DeskOutcome>("POST", `/tinkers/${id}/work-orders/${offer}/choose`, { order }),

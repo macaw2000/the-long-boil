@@ -10,6 +10,8 @@ export type Notice =
   | { type: "mutes" }
   /** This Tinker's guild changed (joined, left, a request, a pledge); look again and follow its chat. */
   | { type: "guild" }
+  /** Something about this Tinker's party for the Den changed, a run included; look again and follow its chat. */
+  | { type: "party" }
   | { type: "chat"; message: ChatMessage & { accountId: number } };
 
 export interface ChatMessage {

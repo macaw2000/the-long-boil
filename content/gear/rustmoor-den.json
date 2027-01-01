@@ -1,0 +1,102 @@
+{
+  "schema": "gear/2",
+  "id": "gear.rustmoor.den",
+  "gear": [
+    {
+      "item": "item.rustmoor.dinner_lid_helm",
+      "slot": "head",
+      "level_required": 18,
+      "won": true,
+      "stats_by_calibration": [
+        {
+          "calibration": 0,
+          "armour": 7.875
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "item": "item.rustmoor.den_plate_coat",
+      "slot": "body",
+      "level_required": 18,
+      "won": true,
+      "stats_by_calibration": [
+        {
+          "calibration": 0,
+          "armour": 7.875
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "item": "item.rustmoor.scrapjaws_tooth",
+      "slot": "charm",
+      "level_required": 18,
+      "won": true,
+      "stats_by_calibration": [
+        {
+          "calibration": 0,
+          "accuracy": 4.55
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    }
+  ]
+}

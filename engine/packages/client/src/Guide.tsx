@@ -16,7 +16,7 @@ import { SKILL_GATES } from "@long-boil/rules";
 import { useEffect, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { api, type Content, type GuideProgress, type RoadView, type Tinker } from "./api";
-import { CRAWL, CRAWL_LEVEL, FIGHT } from "./jobs";
+import { CRAWL, CRAWL_LEVEL, DEN, DEN_LEVEL, FIGHT } from "./jobs";
 import type { Place } from "./SideNav";
 import { colors, fonts, ui } from "./theme";
 import { titleCase } from "./format";
@@ -232,7 +232,7 @@ export function revealed(step: Step | null, state: GuideState, prologueProgress:
 export const ALL_OPEN = "all_open";
 
 /** Opened places that can be new, in the order they open. */
-const OPENING_ORDER: Place[] = ["story", `skill:${FIGHT}`, "guild", "exchange", "skill:tailoring", "skill:prospecting", "skill:smithing", "skill:cooking", "skill:scavenging", "chat", `skill:${CRAWL}`, "shop"];
+const OPENING_ORDER: Place[] = ["story", `skill:${FIGHT}`, "guild", "exchange", "skill:tailoring", "skill:prospecting", "skill:smithing", "skill:cooking", "skill:scavenging", "chat", `skill:${CRAWL}`, `skill:${DEN}`, "shop"];
 
 const NAILS = "item.rustmoor.bent_nails";
 
@@ -259,6 +259,7 @@ export function opensWhen(feature: string, jobsDone: number): string {
   const gate = feature.startsWith("skill:") ? SKILL_GATES[feature.slice("skill:".length)] : undefined;
   if (gate) return gate.reason;
   if (feature === `skill:${CRAWL}`) return `Opens at combat level ${CRAWL_LEVEL}, in Melee, Marksmanship or Aetherics`;
+  if (feature === `skill:${DEN}`) return `Opens at combat level ${DEN_LEVEL}, in Melee, Marksmanship or Aetherics`;
   if (GUIDE_OPENS[feature] !== undefined) return "Opens later in this visit";
   const jobs = JOBS_OPEN[feature];
   // Readers did not know what "the Prologue" was; Story calls it Your First Day.

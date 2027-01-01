@@ -1,7 +1,7 @@
 # Work order 059: Scrapjaw's Den, a dungeon for three
 
 **Agents:** `draftsman` for rooms, keys and loot; `assayer`; the lead session for the rules, server and client; `scrivener`; `inspector`.
-**Status:** proposed (31 December 2026). Not started. The last of this set.
+**Status:** built (1 January 2027): the party, asking and lending, hired hands, the key, each player's own loot, three den pieces, the party's chat channel and the Den's screen. `node scripts/sim/den.mjs` gives the tables; the figures are in `content/tuning/den.json`. Measured: three Tinkers of level 18 in bench gear with mixed kits win 52%; one with two hired hands 13 to 19%; three of level 20, 96%; three of level 18 with no kit, none. A first piece comes after 3.7 wins on average, all three after 11. **Added to the order:** a loss sends those who went home for an hour, since a run takes no time and a loss keeps its key, so without it a loss would be a free roll again. A lent Tinker does not rest. Only guildmates can be asked or borrowed. **Old Bellows** is not re-solved: the whole den set beside the reference bronze wins 72% against him, and the best bench charm alone wins the same 72%, so the pieces open nothing the bench does not (the reference itself wears no charm and stays at 50%). Still to come: art of its own for the key and the three pieces (other icons stand in). The names and lines are the lead session's, not the `scrivener`'s. Not yet seen by the `inspector` or the `educator`.
 **Blocks:** nothing. Needs 056 and 055. Better after 058, which builds the snapshots.
 
 ## Why this one

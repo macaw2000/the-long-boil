@@ -2098,6 +2098,33 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": "action.rustmoor.tinker_den_key",
+      "skill": "tinkering",
+      "level_required": 10,
+      "seconds": 162,
+      "xp": 27,
+      "inputs": [
+        {
+          "item": "item.rustmoor.brass_key",
+          "qty": 1
+        },
+        {
+          "item": "item.rustmoor.iron_lock",
+          "qty": 1
+        },
+        {
+          "item": "item.rustmoor.rat_scrap",
+          "qty": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "item.rustmoor.den_key",
+          "qty": 1
+        }
+      ]
     }
   ]
 }

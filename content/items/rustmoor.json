@@ -575,6 +575,26 @@
       "id": "item.rustmoor.clockwork_needle_case",
       "name": "Clockwork Needle Case",
       "flavour": "A needle case wound by a clock's works, which threads the next needle while you use this one."
+    },
+    {
+      "id": "item.rustmoor.den_key",
+      "name": "Den Key",
+      "flavour": "Two locks' worth of teeth on one brass key. It turns once, and the door keeps it."
+    },
+    {
+      "id": "item.rustmoor.dinner_lid_helm",
+      "name": "Dinner-Lid Helm",
+      "flavour": "The lid off something large that Scrapjaw ate out of. It has stopped worse than gravy."
+    },
+    {
+      "id": "item.rustmoor.den_plate_coat",
+      "name": "Den-Plate Coat",
+      "flavour": "Boiler plate off the Den's own door, cut to a coat by somebody in a hurry to leave."
+    },
+    {
+      "id": "item.rustmoor.scrapjaws_tooth",
+      "name": "Scrapjaw's Tooth",
+      "flavour": "One of his, and he has plenty. On its chain it swings toward whatever moved last."
     }
   ]
 }

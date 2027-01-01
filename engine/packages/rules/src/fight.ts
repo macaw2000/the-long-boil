@@ -9,7 +9,8 @@
 import { accuracyOf, critChance, damageTaken, hitChance, maxHp, nextRandom, topHit, type CombatConstants, type Fighter } from "./combat.js";
 
 export type AbilityKey = "sweep" | "haymaker" | "rivet" | "brace" | "patch" | "vent";
-export type FoeKind = "brute" | "nest" | "plated" | "biters";
+/** Scrapjaw is met only in his Den (work order 059), and never on a floor or in a trial. */
+export type FoeKind = "brute" | "nest" | "plated" | "biters" | "scrapjaw";
 
 /** One ability's terms (content/tuning/abilities.json). Shares are of a swing, of health or of a hit, as `does` says. */
 export interface Ability {
@@ -24,7 +25,7 @@ export interface Ability {
   /** Rivet: a share of a mean swing on each of the next `bleeds` swings, through plate. */
   bleed?: number;
   bleeds?: number;
-  /** Brace: the share of damage still taken, and for how long. */
+  /** Brace and Vent: the share of damage still taken, and for how long. Vent's is all of it until a rank is bought. */
   taken?: number;
   lasts_s?: number;
   /** Patch Up: the share of full health given back. */
@@ -157,7 +158,7 @@ export function runFight(c: CombatConstants, terms: FightTerms, fighters: readon
     return value;
   };
   const step = c.PLAYER_ATTACK_INTERVAL_S!;
-  const party = fighters.map((fighter) => ({ ...fighter, left: fighter.hp, braced: -1, ability: new Map(terms.abilities.map((entry) => [entry.key, atRank(entry, fighter.ranks[entry.key] ?? 0)])), ready: {} as Partial<Record<AbilityKey, number>> }));
+  const party = fighters.map((fighter) => ({ ...fighter, left: fighter.hp, guarded: -1, ability: new Map(terms.abilities.map((entry) => [entry.key, atRank(entry, fighter.ranks[entry.key] ?? 0)])), ready: {} as Partial<Record<AbilityKey, number>> }));
   const result: FightResult = { won: false, rooms: 0, rounds: 0, health: [], after: [], left: [], did: fighters.map(() => ({})), took: {}, log: [] };
   const standing = () => party.some((fighter) => fighter.left > 0);
   let now = 0;
@@ -215,7 +216,7 @@ export function runFight(c: CombatConstants, terms: FightTerms, fighters: readon
         }
         did(key === "haymaker" || key === "rivet" ? key : "swing", target, strike(target, used?.swing ?? 1));
         if (key === "rivet" && used) Object.assign(target, { bleeds: used.bleeds!, bleed: used.bleed! * mean, by: me });
-        if (key === "brace" && used) fighter.braced = now + used.lasts_s!;
+        if ((key === "brace" || key === "vent") && used) fighter.guarded = now + (used.lasts_s ?? 0);
         if (key === "vent") for (const foe of live()) foe.reels = true;
       }
 
@@ -240,8 +241,8 @@ export function runFight(c: CombatConstants, terms: FightTerms, fighters: readon
         if (up.length === 0) break;
         const target = up.length === 1 ? up[0]! : up[Math.floor(random() * up.length)]!;
         if (random() >= terms.hit_chance) continue;
-        const braced = now <= target.braced ? (target.ability.get("brace")?.taken ?? 1) : 1;
-        const hurt = random() * foe.top * target.taken * braced;
+        const guard = now <= target.guarded && target.kit.guard ? (target.ability.get(target.kit.guard)?.taken ?? 1) : 1;
+        const hurt = random() * foe.top * target.taken * guard;
         target.left -= hurt;
         result.took[foe.kind] = (result.took[foe.kind] ?? 0) + hurt;
         note(-1 - at, "hit", party.indexOf(target), hurt);

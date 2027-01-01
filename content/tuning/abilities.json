@@ -1,7 +1,7 @@
 {
   "schema": "tuning.abilities/1",
   "id": "tuning.global.abilities",
-  "revision": 3,
+  "revision": 4,
   "rank_costs": [8, 12, 16, 20, 24],
   "abilities": [
     { "key": "sweep", "name": "Sweep", "slot": "attack", "every_s": 9, "combat_level": 3, "swing": 1.2, "rank": { "swing": 0.096 }, "line": "Hits every foe at once, a little harder than a swing." },
@@ -9,7 +9,7 @@
     { "key": "rivet", "name": "Rivet", "slot": "attack", "every_s": 15, "combat_level": 12, "swing": 0.6, "bleed": 0.5, "bleeds": 5, "rank": { "swing": 0.048, "bleed": 0.04 }, "line": "A light hit that goes on hurting for five swings, straight through plate." },
     { "key": "brace", "name": "Brace", "slot": "guard", "every_s": 15, "combat_level": 3, "swing": 1, "taken": 0.35, "lasts_s": 6, "rank": { "taken": -0.052 }, "line": "Swing, and shrug off most of what lands for six seconds." },
     { "key": "patch", "name": "Patch Up", "slot": "guard", "every_s": 30, "combat_level": 8, "heals": 0.17, "rank": { "heals": 0.0136 }, "line": "Give up a swing to win back a sixth of your health." },
-    { "key": "vent", "name": "Vent", "slot": "guard", "every_s": 15, "combat_level": 15, "swing": 1, "rank": { "swing": 0.2 }, "line": "Swing in a burst of steam. Every foe loses its next hit." }
+    { "key": "vent", "name": "Vent", "slot": "guard", "every_s": 15, "combat_level": 15, "swing": 1, "taken": 1, "lasts_s": 9, "rank": { "taken": -0.08 }, "line": "Swing in a burst of steam. Every foe loses its next hit, and with ranks the steam hangs about and softens the rest." }
   ],
   "foes": [
     { "kind": "brute", "name": "Brute", "monster": "monster.rustmoor.rust_rat_gaffer", "count": 1, "hp": 9, "hit": 0.085, "interval_s": 6, "plate": 0, "answers": ["haymaker"], "line": "One of them, slow, and every hit is a hard one.", "advice": "It hits hard and seldom. Put it down sooner with Haymaker, and Brace for the blows." },
@@ -19,5 +19,5 @@
   ],
   "hit_chance": 0.75,
   "dial": { "min": 30, "max": 80, "usual": 60 },
-  "derivation": "Work order 056's table and its prototype (31 December 2026). hp is in the reference Tinker's mean swings and hit in shares of their full health, both before content/tuning/crawlways.json strength. Brace is 35% and Patch Up 17%, where the order has 30% and 16%: in the real simulator (scripts/sim/crawl.mjs) Brace at 30% was in the best kit almost everywhere."
+  "derivation": "Work order 056's table and its prototype (31 December 2026). hp is in the reference Tinker's mean swings and hit in shares of their full health, both before content/tuning/crawlways.json strength. Brace is 35% and Patch Up 17%, where the order has 30% and 16%: in the real simulator (scripts/sim/crawl.mjs) Brace at 30% was in the best kit almost everywhere. Vent's ranks soften what lands for nine seconds (1 January 2027): with every rank bought it holds about as deep as Brace and Patch Up, and deepest against plate, where more swing had left it a floor or two behind."
 }

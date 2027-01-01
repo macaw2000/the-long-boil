@@ -165,6 +165,7 @@ export function useWhispers(tinkerId: number): WhisperState {
 /** Which tab a pushed message belongs to. */
 export function channelOf(message: ChatMessage): ChatChannel {
   if (message.channel.startsWith("chat:guild:")) return "guild";
+  if (message.channel.startsWith("chat:party:")) return "party";
   if (message.channel.startsWith("chat:dm:")) return "whisper";
   if (message.channel === "chat:trade") return "trade";
   if (message.channel === "chat:help") return "help";
@@ -201,6 +202,7 @@ const PLACEHOLDERS: Record<ChatChannel, string> = {
   help: "Ask a question, or answer one",
   recruit: "Looking for a guild, or for members?",
   guild: "Say something to the guild",
+  party: "Say something to your party",
   whisper: "Whisper",
 };
 
@@ -210,13 +212,14 @@ const EMPTY: Record<ChatChannel, string> = {
   help: "No questions yet. New here? Ask anything. Type /help for chat commands.",
   recruit: "No guild is calling yet. Say what yours is after, or that you want one.",
   guild: "The guild hall is quiet.",
+  party: "Nobody in the party has spoken yet.",
   whisper: "No whispers yet.",
 };
 
 export interface ChatProps {
   tinkerId: number;
   /** The rooms this Tinker reads; guild is null outside a guild. */
-  rooms: { city: ChatState; trade: ChatState; help: ChatState; recruit: ChatState; guild: ChatState | null };
+  rooms: { city: ChatState; trade: ChatState; help: ChatState; recruit: ChatState; guild: ChatState | null; party: ChatState | null };
   content: Content;
   /** This Tinker's stores, to offer for item links. */
   inventory: Tinker["inventory"];
@@ -259,7 +262,7 @@ export function Chat({
   const [which, setWhich] = useState<ChatChannel>("city");
   const [picked, setPicked] = useState<number | null>(null);
   const folded = docked?.folded ?? false;
-  const room = which === "whisper" ? null : which === "guild" ? rooms.guild : rooms[which];
+  const room = which === "whisper" ? null : rooms[which];
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   /** What a command or a name's button just did, until the next thing typed or tapped. */
@@ -300,7 +303,8 @@ export function Chat({
   // A guild room that has gone (left or disbanded) falls back to the city.
   useEffect(() => {
     if (which === "guild" && !rooms.guild) setWhich("city");
-  }, [which, rooms.guild]);
+    if (which === "party" && !rooms.party) setWhich("city");
+  }, [which, rooms.guild, rooms.party]);
 
   const shown = which === "whisper" ? (whispers.open !== null ? whispers.thread : []) : (room?.messages ?? []);
   // A folded dock reads nothing: its unread counts stay until it opens.
@@ -390,7 +394,7 @@ export function Chat({
       .finally(() => setSending(false));
   };
 
-  const everyRoom = [rooms.city, rooms.trade, rooms.help, rooms.recruit, rooms.guild].filter((entry): entry is ChatState => entry !== null);
+  const everyRoom = [rooms.city, rooms.trade, rooms.help, rooms.recruit, rooms.guild, rooms.party].filter((entry): entry is ChatState => entry !== null);
   const mute = (other: number, on: boolean) =>
     (on ? api.mute(tinkerId, other) : api.unmute(tinkerId, other))
       .then(() => {
@@ -411,6 +415,7 @@ export function Chat({
     { channel: "help", label: "Help", unread: rooms.help.unread },
     { channel: "recruit", label: "Recruiting", unread: rooms.recruit.unread },
     ...(rooms.guild ? [{ channel: "guild" as const, label: guildName ?? "Guild", unread: rooms.guild.unread }] : []),
+    ...(rooms.party ? [{ channel: "party" as const, label: "Party", unread: rooms.party.unread }] : []),
     { channel: "whisper", label: "Whispers", unread: whispers.unread },
   ];
   const left = MAX_CHARS - [...draft].length;

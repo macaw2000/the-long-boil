@@ -171,6 +171,23 @@ def check_gear(report, path, data, items):
     return references
 
 
+def check_den(report, path, data, items):
+    """Returns the number of references checked in the tuning.den/* file (work order 059)."""
+    named = [("/key", data.get("key"))]
+    if isinstance(data.get("cleaver"), dict):
+        named.append(("/cleaver/item", data["cleaver"].get("item")))
+    pieces = data.get("pieces") if isinstance(data.get("pieces"), dict) else {}
+    named += [("/pieces/items/%d" % n, item) for n, item in enumerate(pieces.get("items") or [])]
+    references = 0
+    for where, item in named:
+        if not isinstance(item, str):
+            continue  # the schema check reports this
+        references += 1
+        if item not in items:
+            _unknown_item(report, path, where, item, data.get("id"))
+    return references
+
+
 def check_start(report, path, data, items):
     """Returns the number of references checked in one start/* file."""
     references = 0
@@ -287,6 +304,9 @@ def run(root):
         if declared.startswith(GEAR_SCHEMA_PREFIX):
             gear_files += 1
             gear_refs += check_gear(report, path, data, items)
+            continue
+        if declared.startswith("tuning.den/"):
+            references += check_den(report, path, data, items)
             continue
         if declared.startswith(START_SCHEMA_PREFIX):
             start_files += 1

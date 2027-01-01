@@ -18,6 +18,7 @@ import { guildActivity, mutedAccounts, recentChat, say, setMute, whisperInbox, w
 import type { GameContent } from "./content-loader.js";
 import type { Db } from "./db.js";
 import { buyRank, readCrawl, runCrawl, setKit } from "./crawlways.js";
+import { enterDen, joinParty, leaveSeat, partyChannel, readDen, seat, setLends, type DenOutcome } from "./den.js";
 import { chooseSeal, discardOffer, readDesk, turnIn } from "./work_orders.js";
 import {
   acceptApplication,
@@ -802,6 +803,36 @@ export function buildApi({
     buyRank(db, content, Number(request.params.id), request.params.ability, now()),
   );
 
+  // Scrapjaw's Den (work order 059). Every change tells the rest of the party, whose screens and party chat follow.
+  const denDone = (id: number, { den, outcome, touched }: DenOutcome) => {
+    for (const other of [id, ...touched]) broadcast.publish(tinkerChannel(other), { type: "party" });
+    return { den, outcome };
+  };
+  type DenRoute = { Params: { id: string; other: string; party: string } };
+  const denId = (params: { id: string }) => Number(params.id);
+  app.get<DenRoute>("/tinkers/:id/den", async (request) => {
+    const { den, outcome } = await readDen(db, content, denId(request.params), now());
+    return { den, outcome };
+  });
+  app.post<DenRoute>("/tinkers/:id/den", async (request) => denDone(denId(request.params), await enterDen(db, content, denId(request.params), now())));
+  app.put<DenRoute & { Body: { lends: boolean } }>(
+    "/tinkers/:id/den/lends",
+    { schema: { body: { type: "object", required: ["lends"], additionalProperties: false, properties: { lends: { type: "boolean" } } } } },
+    async (request) => denDone(denId(request.params), await setLends(db, content, denId(request.params), request.body.lends, now())),
+  );
+  app.post<DenRoute>("/tinkers/:id/den/invite/:other", async (request) =>
+    denDone(denId(request.params), await seat(db, content, denId(request.params), Number(request.params.other), "invited", now())),
+  );
+  app.post<DenRoute>("/tinkers/:id/den/borrow/:other", async (request) =>
+    denDone(denId(request.params), await seat(db, content, denId(request.params), Number(request.params.other), "lent", now())),
+  );
+  app.post<DenRoute>("/tinkers/:id/den/parties/:party/join", async (request) =>
+    denDone(denId(request.params), await joinParty(db, content, denId(request.params), Number(request.params.party), now())),
+  );
+  app.delete<DenRoute>("/tinkers/:id/den/parties/:party/seats/:other", async (request) =>
+    denDone(denId(request.params), await leaveSeat(db, content, denId(request.params), Number(request.params.party), Number(request.params.other), now())),
+  );
+
   // Guilds (milestone 10). Every change tells the other Tinkers it touched, so their screens and guild chat follow.
   const guildDone = (id: number, outcome: GuildOutcome) => {
     for (const other of [id, ...outcome.touched]) broadcast.publish(tinkerChannel(other), { type: "guild" });
@@ -891,8 +922,8 @@ export function buildApi({
     guildDone(idOf(request.params), await disbandGuild(db, content, idOf(request.params), now())),
   );
 
-  type ChannelName = keyof typeof PUBLIC_CHANNELS | "guild" | "whisper";
-  const CHANNEL_NAMES = [...Object.keys(PUBLIC_CHANNELS), "guild", "whisper"];
+  type ChannelName = keyof typeof PUBLIC_CHANNELS | "guild" | "party" | "whisper";
+  const CHANNEL_NAMES = [...Object.keys(PUBLIC_CHANNELS), "guild", "party", "whisper"];
 
   // The admin console (milestone 14). Admins only: the preHandler refuses anyone else under sign-in,
   // and the dev login, which has no one to tell apart, is everyone's admin.
@@ -919,11 +950,16 @@ export function buildApi({
   );
   app.delete<{ Params: { message: string } }>("/admin/chat/:message", async (request) => removeMessage(db, Number(request.params.message), Date.now()));
 
-  /** Which chat a request means: a public channel, this Tinker's guild, or a whisper to one other Tinker. */
+  /** Which chat a request means: a public channel, this Tinker's guild or party, or a whisper to one other Tinker. */
   const channelFor = async (id: number, channel: string | undefined, to: number | undefined) => {
     if (channel === "guild") {
       const own = await guildChannel(db, id);
       if (!own) throw new BadRequest("you are not in a guild");
+      return own;
+    }
+    if (channel === "party") {
+      const own = await partyChannel(db, id);
+      if (!own) throw new BadRequest("you are not in a party");
       return own;
     }
     if (channel === "whisper") {
@@ -1019,21 +1055,31 @@ export function buildApi({
         guildStop?.();
         guildStop = channel ? broadcast.subscribe(channel, chatListener) : null;
       };
+      // Party chat follows the Den's party in the same way.
+      let partyStop: (() => void) | null = null;
+      const followParty = async () => {
+        const channel = await partyChannel(db, id).catch(() => null);
+        partyStop?.();
+        partyStop = channel ? broadcast.subscribe(channel, chatListener) : null;
+      };
       stops.push(
         broadcast.subscribe(tinkerChannel(id), (notice) => {
           if (notice.type === "mutes") {
             mutedAccounts(db, id).then((fresh) => (muted = fresh), () => undefined);
           }
           if (notice.type === "guild") followGuild();
+          if (notice.type === "party") followParty();
           // Whispers arrive here; a muted account's are dropped like any other chat.
           if (notice.type === "chat") return chatListener(notice);
           send(notice);
         }),
         ...Object.values(PUBLIC_CHANNELS).map((channel) => broadcast.subscribe(channel, chatListener)),
         () => guildStop?.(),
+        () => partyStop?.(),
       );
       // Subscribed first, so nothing published while the guild is looked up is missed.
       await followGuild();
+      await followParty();
       send({ type: "changed" });
     });
   });

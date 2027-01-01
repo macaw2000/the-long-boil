@@ -24,6 +24,9 @@ export const FIGHT = "fight";
 export const CRAWL = "crawlways";
 /** The combat level they open at (content/tuning/crawlways.json, which the server holds to). */
 export const CRAWL_LEVEL = 5;
+/** Scrapjaw's Den, the same (content/tuning/den.json). */
+export const DEN = "den";
+export const DEN_LEVEL = 15;
 export const combatLevelOf = (tinker: Tinker) => Math.max(1, ...tinker.skills.filter((entry) => ["melee", "marksmanship", "aetherics"].includes(entry.skill)).map((entry) => entry.level));
 
 const NOT_READY: Record<string, string> = {

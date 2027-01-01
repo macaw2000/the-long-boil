@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { ActionBar } from "./ActionBar";
-import { api, gameNow, setClockOffset, type ChatChannel, type Content, type GuildActivity, type GuildView, type Ledger as LedgerData, type Notice, type Outcome, type QueueEntry, type Tinker, type TradeNote } from "./api";
+import { api, gameNow, setClockOffset, type ChatChannel, type Content, type DenView, type GuildActivity, type GuildView, type Ledger as LedgerData, type Notice, type Outcome, type QueueEntry, type Tinker, type TradeNote } from "./api";
 import { Backdrop } from "./Backdrop";
 import { Chat, ChatDock, channelOf, useChat, useWhispers, type ChatProps } from "./Chat";
 import { Bills, Exchange } from "./Exchange";
@@ -22,7 +22,8 @@ import { drawnBodies } from "./looks";
 import { BodyPick, Wardrobe } from "./Wardrobe";
 import { JOBS_CREDIT, skillOpen } from "@long-boil/rules";
 import { Crawlways } from "./Crawlways";
-import { CRAWL, CRAWL_LEVEL, combatLevelOf, jobTitle, skillOf, startFirst } from "./jobs";
+import { Den } from "./Den";
+import { CRAWL, CRAWL_LEVEL, DEN, DEN_LEVEL, combatLevelOf, jobTitle, skillOf, startFirst } from "./jobs";
 import { CanisterDrop, Floaters, LevelUps, ScaldVignette, useFloaters, useLevelUps } from "./Juice";
 import { Leaderboards } from "./Leaderboards";
 import { Ledger, STALL_REASONS } from "./Ledger";
@@ -331,6 +332,20 @@ export function Workshop({ content, tinkerId, admin, onLeave }: { content: Conte
   }, [place, loadGuild]);
   const guildChat = useChat(tinkerId, "guild", Boolean(guildView?.guild));
   const { receive: receiveGuildChat } = guildChat;
+  // The Den: its view says whether there is a party, and so whether party chat exists.
+  const [denView, setDenView] = useState<DenView | null>(null);
+  const loadDen = useCallback(() => {
+    api
+      .den(tinkerId)
+      .then(({ den }) => setDenView(den))
+      .catch(() => undefined);
+  }, [tinkerId]);
+  // Looked at again on opening the page: keys are made and guildmates change, which nothing pushes.
+  useEffect(loadDen, [loadDen, place === `skill:${DEN}`]);
+  const partyChat = useChat(tinkerId, "party", Boolean(denView?.party));
+  const { receive: receivePartyChat, reload: reloadPartyChat } = partyChat;
+  // Another party is another conversation.
+  useEffect(reloadPartyChat, [reloadPartyChat, denView?.party?.id]);
   const inviteToGuild =
     guildView?.guild && guildView.guild.rank !== "member"
       ? (other: number) =>
@@ -367,7 +382,7 @@ export function Workshop({ content, tinkerId, admin, onLeave }: { content: Conte
       (notice: Notice) => {
         if (notice.type === "changed") lookAgain();
         else if (notice.type === "chat") {
-          const into = { city: receiveChat, trade: receiveTrade, help: receiveHelp, recruit: receiveRecruit, guild: receiveGuildChat, whisper: receiveWhisper };
+          const into = { city: receiveChat, trade: receiveTrade, help: receiveHelp, recruit: receiveRecruit, guild: receiveGuildChat, party: receivePartyChat, whisper: receiveWhisper };
           into[channelOf(notice.message)](notice.message);
         } else if (notice.type === "mutes") {
           reloadChat();
@@ -379,9 +394,12 @@ export function Workshop({ content, tinkerId, admin, onLeave }: { content: Conte
         else if (notice.type === "guild") {
           loadGuild();
           lookAgain();
+        } else if (notice.type === "party") {
+          loadDen();
+          lookAgain();
         }
       },
-      [lookAgain, receiveChat, receiveTrade, receiveHelp, receiveRecruit, receiveGuildChat, receiveWhisper, reloadChat, reloadTrade, reloadHelp, reloadRecruit, reloadWhispers, loadGuild],
+      [lookAgain, receiveChat, receiveTrade, receiveHelp, receiveRecruit, receiveGuildChat, receivePartyChat, receiveWhisper, reloadChat, reloadTrade, reloadHelp, reloadRecruit, reloadWhispers, loadGuild, loadDen],
     ),
   );
 
@@ -516,8 +534,9 @@ export function Workshop({ content, tinkerId, admin, onLeave }: { content: Conte
   const shown = (feature: string) =>
     // The Crawlways wait for the first sitting to end and for the levels their rooms ask.
     (feature !== `skill:${CRAWL}` || (opened("guild") && combatLevelOf(tinker) >= CRAWL_LEVEL)) &&
+    (feature !== `skill:${DEN}` || (opened("guild") && combatLevelOf(tinker) >= DEN_LEVEL)) &&
     (!feature.startsWith("skill:") || skillOpen(feature.slice("skill:".length), tinker.story.qualities)) &&
-    (feature === place || opened(feature as Place) || social(feature) || feature === `skill:${CRAWL}`);
+    (feature === place || opened(feature as Place) || social(feature) || feature === `skill:${CRAWL}` || feature === `skill:${DEN}`);
 
   const head = tinker.queue[0];
   const headSeconds = head
@@ -606,7 +625,8 @@ export function Workshop({ content, tinkerId, admin, onLeave }: { content: Conte
       tone: colors.verdigris,
     },
     [`skill:${CRAWL}`]: { count: tinker.lamps, tone: colors.verdigris },
-    chat: place === "chat" ? undefined : { count: chat.unread + trade.unread + help.unread + recruit.unread + guildChat.unread + whispers.unread, tone: colors.verdigris },
+    [`skill:${DEN}`]: { count: tinker.denCalls, tone: colors.verdigris },
+    chat: place === "chat" ? undefined : { count: chat.unread + trade.unread + help.unread + recruit.unread + guildChat.unread + partyChat.unread + whispers.unread, tone: colors.verdigris },
   };
   // A place the guide has opened and the player has not yet visited says so.
   if (guide.seen) {
@@ -642,7 +662,7 @@ export function Workshop({ content, tinkerId, admin, onLeave }: { content: Conte
 
   const chatProps: ChatProps = {
     tinkerId,
-    rooms: { city: chat, trade, help, recruit, guild: guildView?.guild ? guildChat : null },
+    rooms: { city: chat, trade, help, recruit, guild: guildView?.guild ? guildChat : null, party: denView?.party ? partyChat : null },
     whispers,
     guildName: guildView?.guild?.name,
     connected,
@@ -660,6 +680,8 @@ export function Workshop({ content, tinkerId, admin, onLeave }: { content: Conte
   const page =
     skillPlace === CRAWL ? (
       <Crawlways tinkerId={tinkerId} now={now} onOutcome={apply} onInspect={setInspecting} guild={Boolean(guildView?.guild)} />
+    ) : skillPlace === DEN ? (
+      <Den tinkerId={tinkerId} view={denView} setView={setDenView} now={now} name={name} onOutcome={apply} onInspect={setInspecting} onKit={() => setPlace(`skill:${CRAWL}`)} onBench={() => setPlace("skill:tinkering")} />
     ) : skillPlace !== null ? (
       <SkillView
         key={skillPlace}
