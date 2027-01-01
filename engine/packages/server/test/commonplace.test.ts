@@ -64,7 +64,7 @@ describe("the Commonplace Book", () => {
   it("holds each note a Tinker has uncovered, in the order found, and the pages it holds", async () => {
     const id = (await app.inject({ method: "POST", url: "/tinkers", payload: { login: "book@example.com", name: "Book" } })).json().tinker.id;
 
-    expect((await book(id)).body).toEqual({ notes: [], pages: [] });
+    expect((await book(id)).body).toEqual({ notes: [], scenes: [], pages: [] });
 
     // The letter's noted option, the storylet's unnoted one, then its noted one twice.
     await played(id, 1001, "letter", LETTER, 1, "2026-10-20T08:00:00Z");
@@ -79,6 +79,22 @@ describe("the Commonplace Book", () => {
       { scene: SCENE, sender: null, note: NOTE, at: Date.UTC(2026, 9, 21, 9) },
     ]);
     expect(after.pages).toEqual([{ item: PAGE, name: "Ledger Page 1", held: true, title: "Seventy fathoms", text: "A test page." }]);
+  });
+
+  it("tells every scene played in full, newest first, and a scene replayed to the same end once (work order 054)", async () => {
+    const id = (await app.inject({ method: "POST", url: "/tinkers", payload: { login: "told@example.com", name: "Told" } })).json().tinker.id;
+    const scene = loaded.rules.storylets.get(SCENE)!;
+    const short = { ...scene, description: "Short.", full: scene.description, options: scene.options.map((option) => ({ ...option, success: { ...option.success, text: "Brief.", full: option.success.text } })) };
+    const cut = buildApi({ db, content: { ...loaded, rules: { ...loaded.rules, storylets: new Map([...loaded.rules.storylets, [SCENE, short]]) } } as typeof loaded, now: () => Date.UTC(2026, 9, 22, 8, 0, 0) });
+    await played(id, 1001, "letter", LETTER, 1, "2026-10-20T08:00:00Z");
+    await played(id, 1002, "storylet", SCENE, 0, "2026-10-21T08:00:00Z");
+    await played(id, 1003, "storylet", SCENE, 0, "2026-10-21T09:00:00Z");
+    const { scenes } = (await cut.inject({ method: "GET", url: `/tinkers/${id}/commonplace` })).json();
+    expect(scenes.map((told: { scene: string }) => told.scene)).toEqual([SCENE, LETTER]);
+    expect(scenes[0]).toMatchObject({ description: scene.description, answer: scene.options[0]!.label, outcome: scene.options[0]!.success.text, at: Date.UTC(2026, 9, 21, 8) });
+    // The letter has not been shortened: what it says is all there is.
+    expect(scenes[1].description).toBe(loaded.rules.letters.get(LETTER)!.description);
+    await cut.close();
   });
 
   it("does not know a Tinker that does not exist", async () => {

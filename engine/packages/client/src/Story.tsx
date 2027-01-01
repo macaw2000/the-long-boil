@@ -106,7 +106,7 @@ export function Story({
   const [played, setPlayed] = useState<StoryOutcome["played"]>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // The Commonplace Book, read in place of the tab until closed; it is offered once a note is in it.
+  // The Commonplace Book, read in place of the tab until closed; it is offered once a scene or a note is in it.
   const [reading, setReading] = useState(false);
   const [noted, setNoted] = useState(false);
   // A stop reached while the tab is open, for the road to mark; opening the tab is no arrival.
@@ -133,7 +133,7 @@ export function Story({
   }, [tinkerId, take]);
 
   useEffect(() => {
-    api.commonplace(tinkerId).then((book) => setNoted(book.notes.length > 0), () => undefined);
+    api.commonplace(tinkerId).then((book) => setNoted(book.notes.length > 0 || book.scenes.length > 0), () => undefined);
   }, [tinkerId]);
 
   useEffect(() => {
@@ -148,7 +148,7 @@ export function Story({
       .then((result) => {
         take(result);
         if (result.played) setPlayed(result.played);
-        if (result.played?.note) setNoted(true);
+        if (result.played) setNoted(true);
       })
       .catch((reason: Error) => setError(reason.message))
       .finally(() => setBusy(false));
@@ -202,6 +202,7 @@ export function Story({
               ))}
             </View>
           )}
+          <ReadOn key={played.text} full={played.full} />
           {played.note && (
             <Pressable onPress={() => setReading(true)} accessibilityRole="button" style={{ marginTop: 8, gap: 2 }}>
               <Text style={[ui.muted, { color: colors.brass }]}>Noted in your Commonplace Book</Text>
@@ -338,6 +339,20 @@ export function Story({
   );
 }
 
+/** The longer telling of a scene or an outcome, for whoever wants it (work order 054): shut until asked for. */
+function ReadOn({ full }: { full: string | null }) {
+  const [open, setOpen] = useState(false);
+  if (!full) return null;
+  return (
+    <View style={{ gap: 6, marginTop: 4 }}>
+      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ alignSelf: "flex-start", paddingVertical: 4 }}>
+        <Text style={[ui.muted, { color: colors.brass, textDecorationLine: "underline" }]}>{open ? "Fold it away" : "Read on"}</Text>
+      </Pressable>
+      {open && <GlossedText text={full} style={[ui.text, { lineHeight: 21 }]} />}
+    </View>
+  );
+}
+
 function Card({
   scene,
   nerve,
@@ -379,6 +394,7 @@ function Card({
         <View style={{ flex: 1, gap: 6 }}>
           {scene.sender && <Text style={[ui.muted, { color: colors.brass }]}>From {scene.sender}</Text>}
           <GlossedText text={scene.description} style={[ui.text, { lineHeight: 21 }]} />
+          <ReadOn full={scene.full} />
         </View>
       </View>
       {scene.options.map((option, index) => {

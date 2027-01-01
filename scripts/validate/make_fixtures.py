@@ -1349,6 +1349,9 @@ put(RVF + STP + "knock.json", storylet("act1.fixture_yard.knock", 1, "fixture_ya
     opt("Wait", oc("Fine.", {"flag.fixture_seen": 0}), challenge=("smithing", 5),
         failure=oc("It knocked twice, then knocked again.", {"flag.fixture_seen": 0}))],
     desc="Something is Knocking below."))
+# Work order 054: the longer tellings are read too.
+fk = storylet("act1.fixture_yard.full_knock", 1, "fixture_yard", 1, {}, A2); fk["full"] = "It knocks."
+put(RVF + STP + "full_knock.json", fk)
 put(RVF + LTP + "knocker.json", letter("prologue.fixture_yard.knocker", 0, "fixture_yard", 0, {}, [
     opt("Read it", oc("Knockers, it says, and a knock.", {"flag.fixture_seen": 1}))]))
 nl = letter("act2.fixture_yard.unlayered", 2, "fixture_yard", 0, {}, A2[:1]); del nl["reveal_layer"]
@@ -1367,6 +1370,19 @@ put(SYP + STP + "limits.json", storylet("act1.fixture_yard.limits", 1, "fixture_
         challenge=("smithing", 5), failure=oc(words(150, "rust"), {"flag.fixture_seen": 0}))],
     desc=words(120)))
 put(SYP + LTP + "note.json", GOOD_LETTER)
+# Work order 054: a shortened scene at the new limits, its longer tellings at the old ones.
+def told(scene, full):
+    """The scene with `full` as its longer telling and every outcome's (work order 054)."""
+    scene = json.loads(json.dumps(scene)); scene["full"] = full
+    for option in scene["options"]:
+        for key in ("success", "failure"):
+            if key in option:
+                option[key]["full"] = full
+    return scene
+put(SYP + STP + "short.json", dict(told(storylet("act1.fixture_yard.short", 1, "fixture_yard", 0, {}, [
+    opt(words(12), oc(words(40), {"flag.fixture_seen": 1})),
+    opt("Look", oc("Fine.", {"flag.fixture_seen": 0}), challenge=("smithing", 5),
+        failure=oc(words(40, "rust"), {"flag.fixture_seen": 0}))], desc=words(45)), words(150)), full=words(120)))
 # style fail: one word over each limit; every banned phrase, in any case and
 # across a line break; "the player" in a letter.
 SYF = "style/fail/"
@@ -1375,6 +1391,15 @@ put(SYF + STP + "long.json", storylet("act1.fixture_yard.long", 1, "fixture_yard
     opt(words(26), oc(words(151), {"flag.fixture_seen": 1})),
     opt("Look", oc("Fine.", {"flag.fixture_seen": 0}), challenge=("smithing", 5),
         failure=oc(words(151, "rust"), {"flag.fixture_seen": 0}))], desc=words(121)))
+# Work order 054: a shortened scene one word over each limit, old and new, with
+# a banned word in a longer telling; and one that kept no longer telling of an outcome.
+put(SYF + STP + "short.json", dict(told(storylet("act1.fixture_yard.short", 1, "fixture_yard", 0, {}, [
+    opt(words(13), oc(words(41), {"flag.fixture_seen": 1})),
+    opt("Look", oc("Fine.", {"flag.fixture_seen": 0}))], desc=words(46)), words(150) + " delve"), full=words(121)))
+lost = told(storylet("act1.fixture_yard.lost", 1, "fixture_yard", 0, {}, [
+    opt("Look", oc("Fine.", {"flag.fixture_seen": 1})), opt("Wait", oc("Fine.", {"flag.fixture_seen": 0}))], desc="Short."), "Long.")
+del lost["options"][1]["success"]["full"]
+put(SYF + STP + "lost.json", lost)
 put(SYF + STP + "banned.json", storylet("act1.fixture_yard.banned", 1, "fixture_yard", 0, {}, [
     opt("Delve into the TAPESTRY", oc("A testament\nto brass.", {"flag.fixture_seen": 1})),
     opt("Wait", oc("Little did you know.", {"flag.fixture_seen": 0}))],

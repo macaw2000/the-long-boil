@@ -16,6 +16,8 @@ export interface SceneView {
   act: number;
   location: string;
   description: string;
+  /** The longer telling, behind "Read on"; null where the description is all there is (work order 054). */
+  full: string | null;
   nerve: number;
   sender: string | null;
   options: OptionView[];
@@ -52,6 +54,7 @@ function sceneView(scene: Scene, kind: "storylet" | "letter", tinker: TinkerStat
     act: scene.act,
     location: scene.location,
     description: scene.description,
+    full: scene.full ?? null,
     nerve: scene.nerve,
     sender: scene.sender ?? null,
     options: scene.options.map((option) => rules.optionView(option, tinker, story, content.rules)),
@@ -86,7 +89,7 @@ function storyView(tinker: TinkerState, story: StoryState, content: GameContent,
 export interface StoryOutcome extends Outcome {
   view: StoryView;
   /** The outcome just played, for the result card; `roll` is the challenge's draw, for the odds dial. */
-  played: { scene: string; success: boolean; text: string; note: string | null; odds: number | null; roll: number | null; changes: rules.Changes } | null;
+  played: { scene: string; success: boolean; text: string; full: string | null; note: string | null; odds: number | null; roll: number | null; changes: rules.Changes } | null;
 }
 
 interface StoryStep {
@@ -151,6 +154,7 @@ export async function playStory(
         scene: sceneId,
         success: event.type === "scene_played" ? event.success : true,
         text: played.outcome.text,
+        full: played.outcome.full ?? null,
         note: played.outcome.note ?? null,
         // What the choice changed, for the result card to list (work order 048).
         changes: played.outcome.changes,

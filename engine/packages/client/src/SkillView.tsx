@@ -113,7 +113,7 @@ export function SkillView({
 
   const everyAction = content.actions.filter((action) => action.skill === skill).sort((a, b) => a.level_required - b.level_required);
   const everyMonster = [...content.monsters].sort((a, b) => a.level - b.level);
-  const open = (id: string) => zoneOpen(id, tinker.story.qualities);
+  const open = (id: string) => zoneOpen(id, tinker.story.qualities, tinker.bossesBeaten);
   const actions = everyAction.filter((action) => open(action.id));
   const monsters = everyMonster.filter((monster) => open(monster.id));
   const beyond = fight ? everyMonster.length - monsters.length : everyAction.length - actions.length;
@@ -247,7 +247,7 @@ function FoundryPassNote({ count }: { count: number }) {
     <View style={{ alignSelf: "flex-start", zIndex: 50 }}>
       <Term term="foundry_pass">
         <Text style={[ui.muted, { fontSize: 12, textDecorationLine: "underline", textDecorationStyle: "dotted" }]}>
-          {count} more {count === 1 ? "opens" : "open"} with the Foundry Pass ⓘ
+          {count} more {count === 1 ? "opens" : "open"} when you beat Scrapjaw, or with the Foundry Pass ⓘ
         </Text>
       </Term>
     </View>
@@ -279,7 +279,7 @@ function outmatched(
   if (!inHand) return null;
   const styleLevel = tinker.skills.find((entry) => entry.skill === inHand.style)?.level ?? 1;
   const better = content.weapons
-    .filter((weapon) => weapon.style === inHand.style && weapon.level_required <= monster.level && weapon.power > inHand.power && zoneOpen(weapon.item, tinker.story.qualities))
+    .filter((weapon) => weapon.style === inHand.style && weapon.level_required <= monster.level && weapon.power > inHand.power && zoneOpen(weapon.item, tinker.story.qualities, tinker.bossesBeaten))
     .sort((a, b) => b.power - a.power)[0];
   const style = titleCase(inHand.style);
   if (better) {

@@ -2,10 +2,16 @@
 
 For every storylet and letter:
 
-- the description is at most 120 words, each option label at most 25,
-  each outcome's text at most 150 and its Commonplace Book note, if any, at
-  most 30 (docs/canon/style.md, Limits; a word is a whitespace-separated run,
-  the same count as the schema keyword maxWords);
+- the description is at most 45 words, each option label at most 12, each
+  outcome's text at most 40 and its Commonplace Book note, if any, at most 30
+  (docs/canon/style.md, Limits; a word is a whitespace-separated run, the same
+  count as the schema keyword maxWords);
+- the longer telling, "full", on the description and on each outcome (work
+  order 054), is at most 120 and 150 words. A scene has it on all of them or
+  on none (full-missing), so no text is dropped as a scene is shortened;
+- a scene with no "full" anywhere has not been shortened yet, and is held to
+  the limits it was written to, 120, 25 and 150. The count of those is noted
+  on every run, and falls to nothing as work order 054 goes on;
 - no description, label, outcome text or note contains a banned word or phrase.
   The banned list is every double-quoted string in the "## Banned" section
   of docs/canon/style.md, read at run time so the list cannot drift from
@@ -52,10 +58,14 @@ import story  # noqa: E402
 CHECK = "style"
 
 # docs/canon/style.md, Limits.
-DESCRIPTION_MAX_WORDS = 120
-LABEL_MAX_WORDS = 25
-OUTCOME_MAX_WORDS = 150
+DESCRIPTION_MAX_WORDS = 45
+LABEL_MAX_WORDS = 12
+OUTCOME_MAX_WORDS = 40
 NOTE_MAX_WORDS = 30
+# The longer tellings, and every field of a scene not yet shortened (work order 054).
+FULL_DESCRIPTION_MAX_WORDS = 120
+FULL_OUTCOME_MAX_WORDS = 150
+OLD_LABEL_MAX_WORDS = 25
 
 # Work order 021, part 1: "a word limit of 40 for a line and 4 for a button".
 GUIDE_LINE_MAX_WORDS = 40
@@ -108,18 +118,44 @@ def _pattern(phrase):
     return re.compile(r"(?<![A-Za-z])" + r"\s+".join(words) + r"(?![A-Za-z])", re.I)
 
 
+def _tellings(data):
+    """(pointer, dict) for the scene and each of its outcomes: what may carry a "full"."""
+    return [("", data)] + [("/options/%d/%s" % (index, key), outcome)
+                           for index, option in story.options(data)
+                           for key, outcome in story.outcomes(option)]
+
+
+def shortened(data):
+    """Whether work order 054 has reached this scene: any "full" in it says so."""
+    return any("full" in part for _p, part in _tellings(data))
+
+
+def reading_words(data):
+    """Words read to play the scene once: the description and one outcome, their mean."""
+    count = lambda text: len(text.split()) if isinstance(text, str) else 0
+    texts = [count(part.get("text")) for pointer, part in _tellings(data) if pointer]
+    return count(data.get("description")) + (sum(texts) / float(len(texts)) if texts else 0)
+
+
 def _fields(data):
     """(pointer, text, word limit) for each prose field, leniently."""
     out = []
+    short = shortened(data)
     if isinstance(data.get("description"), str):
-        out.append(("/description", data["description"], DESCRIPTION_MAX_WORDS))
+        out.append(("/description", data["description"],
+                    DESCRIPTION_MAX_WORDS if short else FULL_DESCRIPTION_MAX_WORDS))
+    for pointer, part in _tellings(data):
+        if isinstance(part.get("full"), str):
+            out.append((pointer + "/full", part["full"],
+                        FULL_OUTCOME_MAX_WORDS if pointer else FULL_DESCRIPTION_MAX_WORDS))
     for index, option in story.options(data):
         if isinstance(option.get("label"), str):
-            out.append(("/options/%d/label" % index, option["label"], LABEL_MAX_WORDS))
+            out.append(("/options/%d/label" % index, option["label"],
+                        LABEL_MAX_WORDS if short else OLD_LABEL_MAX_WORDS))
         for key, outcome in story.outcomes(option):
             if isinstance(outcome.get("text"), str):
                 out.append(("/options/%d/%s/text" % (index, key), outcome["text"],
-                            OUTCOME_MAX_WORDS))
+                            OUTCOME_MAX_WORDS if short else FULL_OUTCOME_MAX_WORDS))
             if isinstance(outcome.get("note"), str):
                 out.append(("/options/%d/%s/note" % (index, key), outcome["note"],
                             NOTE_MAX_WORDS))
@@ -149,6 +185,12 @@ def run(root):
     fields = 0
     for path, data in files:
         ident = story.file_id(data)
+        if shortened(data):
+            for pointer, part in _tellings(data):
+                if "full" not in part:
+                    report.fail("full-missing", path, "%s has no \"full\"; a shortened scene keeps "
+                                "the longer telling of its description and of every outcome"
+                                % (pointer or "the scene"), ident)
         for pointer, text, limit in _fields(data):
             fields += 1
             _check_text(report, path, ident, pointer, text, limit, patterns)
@@ -196,6 +238,12 @@ def run(root):
                     "%s unset in check_style.py: no canon word limit for Ledger Pages yet, so "
                     "%d page(s) were checked for banned words only" % (" and ".join(unset), len(pages)))
     storylets, letters = story.count_kinds(files)
+    done = sorted(reading_words(data) for _p, data in files if shortened(data))
+    if done:
+        middle = len(done) // 2
+        median = done[middle] if len(done) % 2 else (done[middle - 1] + done[middle]) / 2.0
+        report.note("%d of %d scenes shortened (work order 054); the median of those reads in "
+                    "%.0f words" % (len(done), len(files), median))
     report.note("%d storylet file(s), %d letter file(s), %d guide file(s), %d Work Order "
                 "file(s), %d Ledger Page file(s), %d prose field(s); banned: %s%s"
                 % (storylets, letters, len(guides), len(orders), len(pages), fields,

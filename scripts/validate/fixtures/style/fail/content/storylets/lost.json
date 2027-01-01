@@ -1,0 +1,33 @@
+{
+ "schema": "storylet/1",
+ "id": "act1.fixture_yard.lost",
+ "revision": 1,
+ "act": 1,
+ "location": "fixture_yard",
+ "reveal_layer": 0,
+ "requires": {},
+ "nerve": 1,
+ "description": "Short.",
+ "options": [
+  {
+   "label": "Look",
+   "success": {
+    "text": "Fine.",
+    "changes": {
+     "flag.fixture_seen": 1
+    },
+    "full": "Long."
+   }
+  },
+  {
+   "label": "Wait",
+   "success": {
+    "text": "Fine.",
+    "changes": {
+     "flag.fixture_seen": 0
+    }
+   }
+  }
+ ],
+ "full": "Long."
+}

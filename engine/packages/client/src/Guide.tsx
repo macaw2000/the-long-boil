@@ -393,6 +393,15 @@ export function coach(step: Step, tinker: Tinker, context: GuideContext): Coachi
 }
 
 /**
+ * The story waits to be opened (work order 054, rule 6). In the first sitting
+ * the goal bar and the glow lead to its scenes; from the second visit on, the
+ * Story tab's own mark is all that says something is there.
+ */
+export function storyWaits(tinker: Tinker): boolean {
+  return (tinker.story.qualities["record.check_ins"] ?? 0) >= 2;
+}
+
+/**
  * After the guide: what is worth doing now. Several may glow at once; each is
  * a plain fact about the Tinker, not a chore list.
  */
@@ -401,7 +410,7 @@ export function nudges(tinker: Tinker, content: Content, now: number): Set<Targe
   if (tinker.queue.length === 0) targets.add("queue");
   const steamLeft = new Date(tinker.steamUntil).getTime() - now;
   if (steamLeft < 2 * 3_600_000) targets.add("boiler");
-  if (tinker.story.letters > 0 || (tinker.story.openScenes > 0 && tinker.story.nerve >= tinker.story.nerveCap)) targets.add("story");
+  if (!storyWaits(tinker) && (tinker.story.letters > 0 || (tinker.story.openScenes > 0 && tinker.story.nerve >= tinker.story.nerveCap))) targets.add("story");
   if (tinker.story.debts.some((debt) => tinker.crowns >= debt.crowns)) targets.add("exchange");
   if (betterWeapon(tinker, content)) targets.add("loadout");
   return targets;
@@ -467,7 +476,8 @@ export function nextGoal(tinker: Tinker, content: Content, now: number, name: (i
   };
   const debt = tinker.story.debts.find((candidate) => tinker.crowns >= candidate.crowns);
   if (debt) return { text: `Pay ${debt.label}: you have the ${debt.crowns.toLocaleString()} Crowns.`, place: "exchange" };
-  if (tinker.story.letters > 0) return prologue(tinker) < BILL_ANSWERED ? said("pips_bill", "A letter is waiting in Story.", "story") : { text: "A letter is waiting in Story.", place: "story" };
+  const waits = storyWaits(tinker);
+  if (!waits && tinker.story.letters > 0) return prologue(tinker) < BILL_ANSWERED ? said("pips_bill", "A letter is waiting in Story.", "story") : { text: "A letter is waiting in Story.", place: "story" };
   if (tinker.queue.length === 0) return { text: "The bench is idle. Pick a job and press Start.", place: "skill:tinkering" };
   if (steamLeft <= 0) return { text: "The Boiler is dry. Checking in raises steam.", place: "skill:tinkering" };
   const better = betterWeapon(tinker, content);
@@ -481,7 +491,7 @@ export function nextGoal(tinker: Tinker, content: Content, now: number, name: (i
     if (progress === 40) return placeGoal(true) ?? plainly("new_job", BETWEEN_SCENES[40]!.text, BETWEEN_SCENES[40]!.place);
     return BETWEEN_SCENES[progress]!;
   }
-  if (tinker.story.openScenes > 0 && tinker.story.nerve > 0) {
+  if (!waits && tinker.story.openScenes > 0 && tinker.story.nerve > 0) {
     return progress >= PLATE_FROM && progress < 100 ? said("brass_plate", "Scenes are open in Story.", "story") : { text: "Scenes are open in Story, and you have Nerve to play them.", place: "story" };
   }
   // The first armour comes after the sitting's scenes (playtesters met it with a night of fights queued): Silk Hand-Wraps, from the rats' silk.

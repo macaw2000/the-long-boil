@@ -1,10 +1,12 @@
 // The Commonplace Book (GDD section 5): every lore fact a Tinker has
 // uncovered, written down to be read again. Opened from the Story tab; the
-// server builds it from the notes on the outcomes played and the Ledger Pages held.
+// server builds it from the notes on the outcomes played, the Ledger Pages held
+// and every scene played, told in full (work order 054).
 
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { api, type CommonplaceBook } from "./api";
+import { titleCase } from "./format";
 import { colors, ui } from "./theme";
 
 export function Commonplace({ tinkerId, onClose }: { tinkerId: number; onClose: () => void }) {
@@ -29,7 +31,7 @@ export function Commonplace({ tinkerId, onClose }: { tinkerId: number; onClose: 
       {error && <Text style={[ui.text, { color: colors.scald }]}>{error}</Text>}
       {!book ? (
         !error && <Text style={ui.muted}>Finding the right page…</Text>
-      ) : book.notes.length === 0 && book.pages.length === 0 ? (
+      ) : book.notes.length === 0 && book.pages.length === 0 && book.scenes.length === 0 ? (
         <Text style={ui.muted}>Nothing written in it yet. What you learn of the city is noted here.</Text>
       ) : (
         <>
@@ -54,9 +56,30 @@ export function Commonplace({ tinkerId, onClose }: { tinkerId: number; onClose: 
               {page.text ? <PageText text={page.text} /> : <Text style={ui.muted}>Not yet transcribed.</Text>}
             </View>
           ))}
+          {book.scenes.length > 0 && <Text style={[ui.heading, { fontSize: 15 }]}>Scenes you have played, in full</Text>}
+          {book.scenes.map((scene) => (
+            <PlayedScene key={`${scene.scene}/${scene.at}`} scene={scene} />
+          ))}
         </>
       )}
     </View>
+  );
+}
+
+/** A scene already played: where, when and the answer given, opening to the whole of it. */
+function PlayedScene({ scene }: { scene: CommonplaceBook["scenes"][number] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={[ui.panel, { gap: 6 }]}>
+      <Text style={ui.muted}>
+        <Text style={{ color: colors.brass }}>{scene.sender ? `${scene.sender}'s letter` : scene.location.split("_").map(titleCase).join(" ")}</Text>
+        {" · "}
+        {new Date(scene.at).toLocaleDateString([], { day: "numeric", month: "short" })}
+      </Text>
+      {open && <Text style={[ui.text, { lineHeight: 21 }]}>{scene.description}</Text>}
+      <Text style={[ui.text, { color: colors.brass }]}>{scene.answer}</Text>
+      {open && <Text style={[ui.text, { lineHeight: 21 }]}>{scene.outcome}</Text>}
+    </Pressable>
   );
 }
 

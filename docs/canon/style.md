@@ -16,11 +16,14 @@ Kettleport is grim and funny in the same breath.
 
 | Field | Limit |
 | --- | --- |
-| Storylet description | 120 words |
-| Each option label | 25 words |
-| Each outcome | 150 words |
+| Storylet or letter description | 45 words |
+| Each option label | 12 words |
+| Each outcome | 40 words |
+| The longer telling behind "Read on" (`full`) | 120 words for a description, 150 for an outcome |
 | Each Commonplace Book note | 30 words |
 | Item flavour text | 1 sentence (longer belongs to the scrivener, not the draftsman) |
+
+Short text is written, not trimmed: one image, one fact, one turn, and anything a later scene relies on. (Work order 054, Jeremy, 31 December 2026. A scene it has not reached yet is held to the limits it was written to: 120, 25 and 150.)
 
 ## Banned
 

@@ -93,21 +93,35 @@ export const SKILL_GATES: Readonly<Record<string, { quality: string; at: number;
  * (GDD section 6: "Entering a new zone needs the level and a pass from the
  * previous act, and every road through the act provides one"). Every road
  * through Act I's act1.brass_exchange.foundry_pass sets act1.progress to 80
- * (work order 033).
+ * (work order 033). Beating the zone's boss is a second way in (work order
+ * 054); the Pass scene stays in play for a Tinker who came by it.
  */
-export const ZONE_GATES: Readonly<Record<string, { quality: string; at: number; reason: string }>> = {
-  cinderworks: { quality: "act1.progress", at: 80, reason: "The Cinderworks opens with the Foundry Pass, earned in the story near the end of Act I" },
+export const ZONE_GATES: Readonly<Record<string, ZoneGate>> = {
+  cinderworks: {
+    quality: "act1.progress",
+    at: 80,
+    boss: "monster.rustmoor.scrapjaw",
+    reason: "The Cinderworks opens to a Tinker who has beaten Scrapjaw, or who holds the Foundry Pass from the story",
+  },
 };
 
+export interface ZoneGate {
+  quality: string;
+  at: number;
+  /** The other way in: having beaten this boss (work order 054). A player who came to fight need not read their way there. */
+  boss: string;
+  reason: string;
+}
+
 /** The gate on the zone an action, monster or item id belongs to, if it has one. */
-export function zoneGate(id: string): { quality: string; at: number; reason: string } | null {
+export function zoneGate(id: string): ZoneGate | null {
   return ZONE_GATES[id.split(".")[1] ?? ""] ?? null;
 }
 
-/** Whether the zone an action or monster id belongs to is open to a Tinker with these story qualities. */
-export function zoneOpen(id: string, qualities: Readonly<Record<string, number>>): boolean {
+/** Whether the zone an action or monster id belongs to is open to a Tinker with these story qualities who has beaten these bosses. */
+export function zoneOpen(id: string, qualities: Readonly<Record<string, number>>, bossesBeaten: readonly string[]): boolean {
   const gate = zoneGate(id);
-  return !gate || (qualities[gate.quality] ?? 0) >= gate.at;
+  return !gate || (qualities[gate.quality] ?? 0) >= gate.at || bossesBeaten.includes(gate.boss);
 }
 
 /** Whether a skill is open to a Tinker with these story qualities. */
@@ -121,6 +135,8 @@ export type Changes = Record<string, string | number>;
 
 export interface Outcome {
   text: string;
+  /** The longer telling, behind "Read on" and in the Commonplace Book; absent where `text` is all there is (work order 054). */
+  full?: string;
   changes: Changes;
   /** A lore fact, written into the Commonplace Book when this outcome is played (GDD section 5). */
   note?: string;
@@ -142,6 +158,8 @@ export interface Scene {
   requires: Requires;
   nerve: number;
   description: string;
+  /** The description's longer telling, as an outcome's `full`. */
+  full?: string;
   options: StoryOption[];
   /** Storylets only: once played, closed this long (work order 019). */
   cooldown_hours?: number;

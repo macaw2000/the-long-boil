@@ -22,7 +22,7 @@ function some(names: string[]): string {
 }
 
 export function levelLine(skill: string, level: number, content: Content, tinker: Tinker, name: (id: string) => string): string {
-  const open = (id: string) => zoneOpen(id, tinker.story.qualities);
+  const open = (id: string) => zoneOpen(id, tinker.story.qualities, tinker.bossesBeaten);
   const jobs = content.actions.filter((action) => action.skill === skill && open(action.id));
   if (jobs.length > 0) {
     const now = jobs.filter((action) => action.level_required === level).map((action) => jobTitle(content, action.id, name));

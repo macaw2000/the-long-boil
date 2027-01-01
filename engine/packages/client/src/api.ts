@@ -253,6 +253,8 @@ export interface SceneView {
   act: number;
   location: string;
   description: string;
+  /** The longer telling, behind "Read on"; null where there is none. */
+  full: string | null;
   nerve: number;
   sender: string | null;
   options: OptionView[];
@@ -304,7 +306,7 @@ export interface LoadoutWeapon extends Weapon {
 
 export interface StoryOutcome extends Outcome {
   view: StoryView;
-  played: { scene: string; success: boolean; text: string; note: string | null; odds: number | null; roll: number | null; changes?: Record<string, string | number> } | null;
+  played: { scene: string; success: boolean; text: string; full: string | null; note: string | null; odds: number | null; roll: number | null; changes?: Record<string, string | number> } | null;
 }
 
 export interface MarketView {
@@ -563,6 +565,8 @@ export interface LedgerPage {
 /** The Commonplace Book (server commonplace.ts): each note found, oldest first, and only the pages held. */
 export interface CommonplaceBook {
   notes: { scene: string; sender: string | null; note: string; at: number }[];
+  /** Every scene played, told in full, newest first. */
+  scenes: { scene: string; sender: string | null; location: string; description: string; answer: string; outcome: string; at: number }[];
   pages: LedgerPage[];
 }
 

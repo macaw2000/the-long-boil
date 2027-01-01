@@ -28,7 +28,7 @@ export const glossary = {
   "needle.notice":
     "Notice: how much the Gaugers have noticed you, from broken locks, wrong questions and bad company. Some scenes let you lie low and bring it down. 8 is the redline.",
   foundry_pass:
-    "The Foundry Pass lets you into the Cinderworks. It comes through the story, never the Cog Shop or the Exchange: near the end of Act I, a scene at the Brass Exchange offers it several ways, from mending a vent for the Stokers to taking it on credit from the Counting-House.",
+    "The Foundry Pass lets you into the Cinderworks; beating Scrapjaw opens the way too. The Pass comes through the story, never the Cog Shop or the Exchange: near the end of Act I, a scene at the Brass Exchange offers it several ways, from mending a vent for the Stokers to taking it on credit from the Counting-House.",
 } as const;
 
 export type GlossaryTerm = keyof typeof glossary;

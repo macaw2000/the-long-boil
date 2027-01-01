@@ -366,16 +366,29 @@ describe("Tailoring opens on day one", () => {
   });
 });
 
-describe("the Cinderworks opens with the Foundry Pass (work order 033)", () => {
+describe("the Cinderworks opens with the Foundry Pass (work order 033) or Scrapjaw beaten (work order 054)", () => {
   const goggles = { actionId: "action.cinderworks.tailor_gauze_goggles", remaining: 1 };
 
   it("refuses Cinderworks work below act1.progress 80, and takes it at 80", async () => {
     const id = (await call("POST", "/tinkers", { login: "foundry@example.com", name: "Furnace" })).body.tinker.id;
     const refused = await call("PUT", `/tinkers/${id}/queue`, { queue: [goggles] });
     expect(refused.status).toBe(400);
-    expect(refused.body.error).toBe("The Cinderworks opens with the Foundry Pass, earned in the story near the end of Act I");
+    expect(refused.body.error).toBe("The Cinderworks opens to a Tinker who has beaten Scrapjaw, or who holds the Foundry Pass from the story");
     await db.query("INSERT INTO qualities (tinker_id, name, value) VALUES ($1, 'act1.progress', 80)", [id]);
     expect((await call("PUT", `/tinkers/${id}/queue`, { queue: [goggles] })).status).toBe(200);
+  });
+
+  it("takes a Tinker who has beaten Scrapjaw with the story far behind, and still leaves the Pass scene to play", async () => {
+    const id = (await call("POST", "/tinkers", { login: "fighter@example.com", name: "Fists" })).body.tinker.id;
+    const wisp = { actionId: "monster.cinderworks.soot_wraith_wisp", remaining: 1 };
+    await db.query("INSERT INTO qualities (tinker_id, name, value) VALUES ($1, 'act1.progress', 70), ($1, 'prologue.progress', 100)", [id]);
+    // Another boss is no way in.
+    await db.query(`UPDATE tinkers SET bosses_beaten = '["monster.cinderworks.old_bellows"]' WHERE id = $1`, [id]);
+    expect((await call("PUT", `/tinkers/${id}/queue`, { queue: [wisp] })).status).toBe(400);
+    await db.query(`UPDATE tinkers SET bosses_beaten = '["monster.rustmoor.scrapjaw"]' WHERE id = $1`, [id]);
+    expect((await call("PUT", `/tinkers/${id}/queue`, { queue: [wisp, goggles] })).status).toBe(200);
+    const { view } = (await call("GET", `/tinkers/${id}/story`)).body;
+    expect(view.storylets.map((scene: { id: string }) => scene.id)).toContain("act1.brass_exchange.foundry_pass");
   });
 
   it("leaves Cinderworks work already queued alone if the pass is lost", async () => {
