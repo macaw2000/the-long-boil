@@ -93,3 +93,10 @@ export function claimFirst(context: FirstsContext, claimed: readonly string[], i
   if (!first.done(context)) throw new Error("that one is not done yet");
   return first.crowns;
 }
+
+/** Every first earned and not yet claimed, with what each pays; throws if there are none (work order 060). */
+export function claimReadyFirsts(context: FirstsContext, claimed: readonly string[]): { first: string; crowns: number }[] {
+  const ready = firstsFor(context, claimed).filter((first) => first.status === "ready");
+  if (ready.length === 0) throw new Error("there are no firsts to claim yet");
+  return ready.map((first) => ({ first: first.id, crowns: first.crowns }));
+}

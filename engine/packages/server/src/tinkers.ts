@@ -441,22 +441,24 @@ async function firstsContext(tx: Tx, tinkerId: number, content: GameContent, sta
   return { state, content: content.rules, jobsDone, qualities: story.qualities, inGuild };
 }
 
-/** Claims a first that is done: pays its Crowns and marks it, once (work order 049). */
-export async function claimFirst(db: Db, content: GameContent, tinkerId: number, first: string, now: number): Promise<Outcome> {
+/** Claims one first that is done, or with null every one that is: pays their Crowns and marks them, once each (work orders 049 and 060). */
+export async function claimFirsts(db: Db, content: GameContent, tinkerId: number, first: string | null, now: number): Promise<Outcome> {
   return withTransaction(db, async (tx) => {
     const advanced = await advance(tx, content, tinkerId, now, true, false, true);
     const row = (await tx.query("SELECT jobs_done, firsts FROM tinkers WHERE id = $1", [tinkerId])).rows[0];
     const claimed = row.firsts as string[];
-    let crowns: number;
+    const context = await firstsContext(tx, tinkerId, content, advanced.state, advanced.story, Number(row.jobs_done));
+    let paid: { first: string; crowns: number }[];
     try {
-      crowns = rules.claimFirst(await firstsContext(tx, tinkerId, content, advanced.state, advanced.story, Number(row.jobs_done)), claimed, first);
+      paid = first === null ? rules.claimReadyFirsts(context, claimed) : [{ first, crowns: rules.claimFirst(context, claimed, first) }];
     } catch (error) {
       throw new BadRequest((error as Error).message);
     }
+    const crowns = paid.reduce((sum, each) => sum + each.crowns, 0);
     const version = content.rules.version;
-    const seq = await appendEvents(tx, tinkerId, advanced.seq, [{ type: "first_claimed", at: now, payload: { first, crowns } }], version);
+    const seq = await appendEvents(tx, tinkerId, advanced.seq, paid.map((payload) => ({ type: "first_claimed", at: now, payload })), version);
     await saveState(tx, tinkerId, await lockAndLoad(tx, tinkerId), { ...advanced.state, crowns: advanced.state.crowns + crowns }, seq, version);
-    await tx.query("UPDATE tinkers SET firsts = $2 WHERE id = $1", [tinkerId, JSON.stringify([...claimed, first])]);
+    await tx.query("UPDATE tinkers SET firsts = $2 WHERE id = $1", [tinkerId, JSON.stringify([...claimed, ...paid.map((each) => each.first)])]);
     return outcome(await view(tx, tinkerId, content, now), advanced.events, advanced.trades, advanced.storyEvents);
   });
 }
