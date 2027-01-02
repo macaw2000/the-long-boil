@@ -118,13 +118,13 @@ export async function signUp(tx: Tx, content: GameContent, guildId: number, tink
   const { terms } = termsOf(content);
   const week = rules.contractWeek(now);
   const { state } = await lockAndLoad(tx, tinkerId);
-  const row = (await tx.query("SELECT name, account_id, crawl, keepsakes FROM tinkers WHERE id = $1", [tinkerId])).rows[0];
+  const row = (await tx.query("SELECT name, crawl, keepsakes FROM tinkers WHERE id = $1", [tinkerId])).rows[0];
   const open = await openTrials(tx, terms, guildId, week, true);
   if (open.results || now >= rules.trialsLock(terms, week)) throw new rules.TrialRefusal("this week's trials have run; the next are drawn on Monday");
-  const before = (await tx.query("SELECT guild_id FROM guild_trial_signups WHERE account_id = $1 AND week = $2", [row.account_id, new Date(week)])).rows[0];
+  const before = (await tx.query("SELECT guild_id FROM guild_trial_signups WHERE tinker_id = $1 AND week = $2", [tinkerId, new Date(week)])).rows[0];
   if (before && Number(before.guild_id) !== guildId) throw new rules.TrialRefusal("you signed up with another guild this week");
   if (choice.skilling === null && !choice.combat) {
-    await tx.query("DELETE FROM guild_trial_signups WHERE account_id = $1 AND week = $2", [row.account_id, new Date(week)]);
+    await tx.query("DELETE FROM guild_trial_signups WHERE tinker_id = $1 AND week = $2", [tinkerId, new Date(week)]);
     return;
   }
   if (choice.skilling !== null && !open.drawn.some((trial) => trial.kind === "skilling" && trial.key === choice.skilling)) throw new rules.TrialRefusal("that is not one of this week's trials");
@@ -133,9 +133,9 @@ export async function signUp(tx: Tx, content: GameContent, guildId: number, tink
   if (choice.combat && !fighter) throw new rules.TrialRefusal("put a weapon in your hands first");
   const taken = rules.snapshot(state, content.rules, terms, row.name, fighter, row.keepsakes);
   await tx.query(
-    `INSERT INTO guild_trial_signups (account_id, week, guild_id, tinker_id, skilling, combat, snapshot, at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-     ON CONFLICT (account_id, week) DO UPDATE SET tinker_id = EXCLUDED.tinker_id, skilling = EXCLUDED.skilling, combat = EXCLUDED.combat, snapshot = EXCLUDED.snapshot, at = EXCLUDED.at`,
-    [row.account_id, new Date(week), guildId, tinkerId, choice.skilling, choice.combat, JSON.stringify(taken), new Date(now)],
+    `INSERT INTO guild_trial_signups (tinker_id, week, guild_id, skilling, combat, snapshot, at) VALUES ($1, $2, $3, $4, $5, $6, $7)
+     ON CONFLICT (tinker_id, week) DO UPDATE SET skilling = EXCLUDED.skilling, combat = EXCLUDED.combat, snapshot = EXCLUDED.snapshot, at = EXCLUDED.at`,
+    [tinkerId, new Date(week), guildId, choice.skilling, choice.combat, JSON.stringify(taken), new Date(now)],
   );
 }
 
@@ -180,7 +180,7 @@ export async function runDueTrials(db: Db, content: GameContent, tinkerId: numbe
     if (!weeks.length) return [];
     for (const row of weeks) {
       const week = (row.week as Date).getTime();
-      const signed = (await tx.query("SELECT tinker_id, skilling, combat, snapshot FROM guild_trial_signups WHERE guild_id = $1 AND week = $2 ORDER BY at, account_id", [guildId, row.week])).rows;
+      const signed = (await tx.query("SELECT tinker_id, skilling, combat, snapshot FROM guild_trial_signups WHERE guild_id = $1 AND week = $2 ORDER BY at, tinker_id", [guildId, row.week])).rows;
       const signUps = signed.map((entry): rules.SignUp => ({ skilling: entry.skilling, combat: entry.combat, snapshot: entry.snapshot }));
       const who = signed.map((entry): Who => ({ id: Number(entry.tinker_id), name: entry.snapshot.name }));
       const drawn = row.drawn as rules.Trial[];
@@ -193,17 +193,17 @@ export async function runDueTrials(db: Db, content: GameContent, tinkerId: numbe
       // Those who signed and are still members; and, for half, the members the week's Contracts count as active.
       if (pay.signed > 0) {
         await tx.query(
-          `INSERT INTO guild_token_payments (account_id, week, guild_id, tinker_id, tokens, source)
-           SELECT m.account_id, $2, $1, m.tinker_id, $3, 'trials' FROM guild_members m JOIN guild_trial_signups s ON s.account_id = m.account_id AND s.week = $2 AND s.guild_id = $1
+          `INSERT INTO guild_token_payments (week, guild_id, tinker_id, tokens, source)
+           SELECT $2, $1, m.tinker_id, $3, 'trials' FROM guild_members m JOIN guild_trial_signups s ON s.tinker_id = m.tinker_id AND s.week = $2 AND s.guild_id = $1
            WHERE m.guild_id = $1 ON CONFLICT DO NOTHING`,
           [guildId, row.week, pay.signed],
         );
       }
       if (pay.idle > 0) {
         await tx.query(
-          `INSERT INTO guild_token_payments (account_id, week, guild_id, tinker_id, tokens, source)
-           SELECT m.account_id, $2, $1, m.tinker_id, $3, 'trials' FROM guild_members m JOIN guild_week_members w ON w.guild_id = $1 AND w.week = $2 AND w.account_id = m.account_id
-           WHERE m.guild_id = $1 AND m.joined_at < $4 AND NOT EXISTS (SELECT 1 FROM guild_trial_signups s WHERE s.account_id = m.account_id AND s.week = $2)
+          `INSERT INTO guild_token_payments (week, guild_id, tinker_id, tokens, source)
+           SELECT $2, $1, m.tinker_id, $3, 'trials' FROM guild_members m JOIN guild_week_members w ON w.guild_id = $1 AND w.week = $2 AND w.tinker_id = m.tinker_id
+           WHERE m.guild_id = $1 AND m.joined_at < $4 AND NOT EXISTS (SELECT 1 FROM guild_trial_signups s WHERE s.tinker_id = m.tinker_id AND s.week = $2)
            ON CONFLICT DO NOTHING`,
           [guildId, row.week, pay.idle, new Date(rules.trialsLock(terms, week))],
         );
@@ -251,11 +251,11 @@ export async function readTrials(tx: Tx, content: GameContent, guildId: number, 
   const week = rules.contractWeek(now);
   const { drawn, results } = await openTrials(tx, terms, guildId, week);
   const signed = (
-    await tx.query("SELECT s.tinker_id, t.name, s.skilling, s.combat FROM guild_trial_signups s JOIN tinkers t ON t.id = s.tinker_id WHERE s.guild_id = $1 AND s.week = $2 ORDER BY s.at, s.account_id", [guildId, new Date(week)])
+    await tx.query("SELECT s.tinker_id, t.name, s.skilling, s.combat FROM guild_trial_signups s JOIN tinkers t ON t.id = s.tinker_id WHERE s.guild_id = $1 AND s.week = $2 ORDER BY s.at, s.tinker_id", [guildId, new Date(week)])
   ).rows;
   const own = (
     await tx.query(
-      `SELECT t.keepsakes, s.guild_id FROM tinkers t LEFT JOIN guild_trial_signups s ON s.account_id = t.account_id AND s.week = $2 WHERE t.id = $1`,
+      `SELECT t.keepsakes, s.guild_id FROM tinkers t LEFT JOIN guild_trial_signups s ON s.tinker_id = t.id AND s.week = $2 WHERE t.id = $1`,
       [tinkerId, new Date(week)],
     )
   ).rows[0];

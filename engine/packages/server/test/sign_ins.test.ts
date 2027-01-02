@@ -355,7 +355,7 @@ describe("linking by code", () => {
     expect((await call("GET", "/me", "jo:Google")).body.ban).toMatchObject({ kind: "chat", reason: "spam" });
   });
 
-  it("refuses when both accounts have a Tinker in a guild", async () => {
+  it("leaves each Tinker in its own guild when both accounts have one", async () => {
     later();
     const lu = await tinker("lu:Google", "Lu");
     const mo = await tinker("mo:Discord", "Mo");
@@ -364,10 +364,10 @@ describe("linking by code", () => {
       const guild = (await db.query("INSERT INTO guilds (name, status, created_at, charter_ends) VALUES ($1, 'active', $2, $2) RETURNING id", [name, at])).rows[0].id;
       await db.query("INSERT INTO guild_members (guild_id, tinker_id, account_id, rank, joined_at) SELECT $1, id, account_id, 'leader', $3 FROM tinkers WHERE id = $2", [guild, id, at]);
     }
-    const refused = await call("POST", "/account/link", "mo:Discord", { code: await codeFor("lu:Google"), confirmed: true });
-    expect(refused.status).toBe(400);
-    expect(refused.body.error).toMatch(/guild/);
-    expect(await tinkersOf("mo:Discord")).toEqual(["Mo"]);
+    expect((await call("POST", "/account/link", "mo:Discord", { code: await codeFor("lu:Google"), confirmed: true })).body.linked).toBe(true);
+    const rows = (await db.query("SELECT m.tinker_id, m.account_id, g.name FROM guild_members m JOIN guilds g ON g.id = m.guild_id WHERE m.tinker_id = ANY($1) ORDER BY g.name", [[lu, mo]])).rows;
+    expect(rows.map((row) => row.name)).toEqual(["Lu's Guild", "Mo's Guild"]);
+    expect(rows[0].account_id).toBe(rows[1].account_id);
   });
 
   it("carries mutes across both ways", async () => {

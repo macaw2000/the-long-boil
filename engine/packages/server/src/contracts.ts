@@ -42,28 +42,28 @@ async function openWeek(tx: Tx, content: GameContent, guildId: number, week: num
   if (!drawn.rowCount) return;
   const members = (
     await tx.query(
-      `SELECT m.account_id, m.joined_at FROM guild_members m JOIN tinkers t ON t.id = m.tinker_id
+      `SELECT m.tinker_id, m.joined_at FROM guild_members m JOIN tinkers t ON t.id = m.tinker_id
        WHERE m.guild_id = $1 AND t.resolved_to >= $2 AND m.joined_at < $3`,
       [guildId, new Date(week - rules.CONTRACT_WEEK_MS), new Date(week + rules.CONTRACT_WEEK_MS)],
     )
   ).rows;
-  for (const member of members) await addToWeek(tx, guildId, week, Number(member.account_id), member.joined_at.getTime());
+  for (const member of members) await addToWeek(tx, guildId, week, Number(member.tinker_id), member.joined_at.getTime());
 }
 
-async function addToWeek(tx: Tx, guildId: number, week: number, accountId: number, joinedAt: number) {
-  await tx.query("INSERT INTO guild_week_members (guild_id, week, account_id, share) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING", [
+async function addToWeek(tx: Tx, guildId: number, week: number, tinkerId: number, joinedAt: number) {
+  await tx.query("INSERT INTO guild_week_members (guild_id, week, tinker_id, share) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING", [
     guildId,
     new Date(week),
-    accountId,
+    tinkerId,
     rules.weekShare(week, joinedAt),
   ]);
 }
 
 /** Counts a member just joined, or just back after a long absence, into this week's targets. */
-export async function joinWeek(tx: Tx, content: GameContent, guildId: number, accountId: number, now: number) {
+export async function joinWeek(tx: Tx, content: GameContent, guildId: number, tinkerId: number, now: number) {
   const week = rules.contractWeek(now);
   await openWeek(tx, content, guildId, week);
-  await addToWeek(tx, guildId, week, accountId, now);
+  await addToWeek(tx, guildId, week, tinkerId, now);
 }
 
 async function sizeOf(tx: Tx, guildId: number, week: number): Promise<number> {
@@ -89,7 +89,7 @@ async function tally(tx: Tx, guildId: number, week: number, tinkerId: number): P
  */
 export async function countGuildWork(tx: Tx, content: GameContent, tinkerId: number, events: readonly GameEvent[], now: number): Promise<LogEntry[]> {
   if (!events.some((event) => event.type === "action_completed" || event.type === "monster_killed")) return [];
-  const member = (await tx.query("SELECT guild_id, account_id, joined_at FROM guild_members WHERE tinker_id = $1", [tinkerId])).rows[0];
+  const member = (await tx.query("SELECT guild_id, tinker_id, joined_at FROM guild_members WHERE tinker_id = $1", [tinkerId])).rows[0];
   if (!member) return [];
   const guildId = Number(member.guild_id);
   const entries: LogEntry[] = [];
@@ -102,7 +102,7 @@ export async function countGuildWork(tx: Tx, content: GameContent, tinkerId: num
     const kinds = row.kinds as string[];
     if (!kinds.some((kind) => work.has(kind))) continue;
     // One who was away when the week was drawn joins its size on coming back to work.
-    await addToWeek(tx, guildId, week, Number(member.account_id), member.joined_at.getTime());
+    await addToWeek(tx, guildId, week, Number(member.tinker_id), member.joined_at.getTime());
     for (const kind of kinds) {
       const seconds = work.get(kind);
       if (!seconds) continue;
@@ -159,10 +159,10 @@ export async function closeWeeks(db: Db, tinkerId: number, now: number): Promise
       const tiers = (row.reached as number[]).reduce((sum, tier) => sum + tier, 0);
       if (tiers > 0) {
         await tx.query(
-          `INSERT INTO guild_token_payments (account_id, week, guild_id, tinker_id, tokens)
-           SELECT m.account_id, $2, $1, m.tinker_id, $3 FROM guild_members m
+          `INSERT INTO guild_token_payments (week, guild_id, tinker_id, tokens)
+           SELECT $2, $1, m.tinker_id, $3 FROM guild_members m
            JOIN guild_contract_shares s ON s.guild_id = m.guild_id AND s.tinker_id = m.tinker_id AND s.week = $2
-           WHERE m.guild_id = $1 GROUP BY m.account_id, m.tinker_id HAVING sum(s.seconds) >= $4
+           WHERE m.guild_id = $1 GROUP BY m.tinker_id HAVING sum(s.seconds) >= $4
            ON CONFLICT DO NOTHING`,
           [guild.id, row.week, tiers, rules.CONTRACT_MIN_HOURS * 3600],
         );

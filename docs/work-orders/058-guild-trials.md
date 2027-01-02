@@ -44,7 +44,7 @@ A keepsake is kept on leaving a guild. Buildings belong to the guild.
 - `rules/src/trials.ts` for the draw, scoring, climb and pay; fights through `fight.ts`.
 - One migration: `guild_trials`, `guild_trial_signups` (with the snapshot), buildings on guilds, keepsakes on Tinkers. Token payments reuse `guild_token_payments`. Check its key first: it allows one payment per account per week, so trials need a source column.
 - Lock order follows `contracts.ts`: the guild's row, then the week's. Settling never touches a Tinker's row.
-- An account signs up in one guild a week.
+- A Tinker signs up in one guild a week (an account, until 1 January 2027, when guilds went from one per account to one per Tinker).
 
 ## Screen
 

@@ -117,7 +117,7 @@ describe("a guild's week", () => {
     expect(after.targets[0]).toBeGreaterThan(1.3 * 7200);
     expect(after.targets[0]).toBeLessThan(1.5 * 7200);
     expect(after.reached).toBe(1);
-    // Leaving and coming back does not count an account twice.
+    // Leaving and coming back does not count a Tinker twice.
     await call("DELETE", `/tinkers/${late}/guild/members/${late}`);
     await join(late, id);
     expect(fight(await contracts(late)).targets).toEqual(after.targets);
@@ -167,7 +167,7 @@ describe("a guild's week", () => {
     expect(Number((await db.query("SELECT workshop_points FROM guilds WHERE id = $1", [id])).rows[0].workshop_points)).toBe(3);
   });
 
-  it("pays an account by one guild a week", async () => {
+  it("pays a Tinker by one guild a week, and each of a player's Tinkers for its own work", async () => {
     const start = MONDAY + 20 * 7 * DAY;
     clock = start + HOUR;
     const mover = await tinker("Mover");
@@ -187,6 +187,21 @@ describe("a guild's week", () => {
     await call("POST", `/tinkers/${mover}/check-in`);
     const paid = (await db.query("SELECT guild_id FROM guild_token_payments WHERE tinker_id = $1", [mover])).rows;
     expect(paid.map((row) => Number(row.guild_id))).toEqual([second]);
+
+    clock = start + 7 * 7 * DAY + HOUR;
+    const main = await tinker("Main");
+    const alt = await tinker("Alt");
+    await db.query("UPDATE tinkers SET account_id = (SELECT account_id FROM tinkers WHERE id = $2) WHERE id = $1", [alt, main]);
+    const id = await guild(main, "Both Mine");
+    await join(alt, id);
+    await work(main, 5);
+    const size = fight(await contracts(main)).targets[0];
+    expect(size).toBeGreaterThan(1.9 * 7200);
+    await work(alt, 5);
+    clock = start + 7 * 7 * DAY + 9 * DAY;
+    await contracts(main);
+    const each = (await db.query("SELECT tinker_id FROM guild_token_payments WHERE tinker_id = ANY($1) AND source = 'contracts' ORDER BY tinker_id", [[main, alt]])).rows;
+    expect(each.map((row) => Number(row.tinker_id))).toEqual([main, alt]);
   });
 
   it("counts members working at once without losing any", async () => {

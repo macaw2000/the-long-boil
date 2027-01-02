@@ -141,6 +141,16 @@ describe("Scrapjaw's Den", () => {
     expect((await den(lead)).party.seats.map((seat: { tinker: { name: string } }) => seat.tinker.name)).toEqual(["Eve", "Gus"]);
   });
 
+  it("lets a player take along their own other Tinker, and pays nothing for it", async () => {
+    const [main, alt] = [await tinker("Main"), await tinker("Alt", { keys: 0 })];
+    await db.query("UPDATE tinkers SET account_id = (SELECT account_id FROM tinkers WHERE id = $2) WHERE id = $1", [alt, main]);
+    await guild("Two Of Me", main, alt);
+    await lend(alt, true);
+    await borrow(main, alt);
+    expect((await go(main)).body.den.runs[0].party[1]).toMatchObject({ name: "Alt", lent: true });
+    expect((await db.query("SELECT 1 FROM guild_token_payments WHERE tinker_id = $1", [alt])).rowCount).toBe(0);
+  });
+
   it("gives the party a chat of its own", async () => {
     const [lead, second] = [await tinker("Hal"), await tinker("Ida")];
     await guild("Talking Row", lead, second);

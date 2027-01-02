@@ -414,7 +414,7 @@ export function Guild({
 
       <View style={[ui.panel, { gap: 8 }]}>
         <Text style={ui.heading}>Found a guild</Text>
-        <Text style={ui.muted}>Free, and yours at once: pick a name. Anyone may join until you say otherwise. Up to {view.rules.maxMembers} members, one guild per account.</Text>
+        <Text style={ui.muted}>Free, and yours at once: pick a name. Anyone may join until you say otherwise. Up to {view.rules.maxMembers} members, one guild for each Tinker.</Text>
         <View style={{ flexDirection: "row", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
           <TextInput
             value={name}

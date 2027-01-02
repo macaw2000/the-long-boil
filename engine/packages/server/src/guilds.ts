@@ -166,8 +166,10 @@ async function membership(tx: Tx, tinkerId: number): Promise<{ guildId: number; 
   return row ? { guildId: Number(row.guild_id), rank: row.rank } : null;
 }
 
-async function accountInGuild(tx: Tx, tinkerId: number): Promise<boolean> {
-  return Boolean(await one(tx, "SELECT 1 FROM guild_members m JOIN tinkers t ON t.account_id = m.account_id WHERE t.id = $1", [tinkerId]));
+/** One guild per Tinker; a player's others may be in this one, another or none. The table's own key holds the same line. */
+async function refuseIfInGuild(tx: Tx, tinkerId: number): Promise<void> {
+  const row = await one(tx, "SELECT t.name, g.name AS guild FROM guild_members m JOIN tinkers t ON t.id = m.tinker_id JOIN guilds g ON g.id = m.guild_id WHERE m.tinker_id = $1", [tinkerId]);
+  if (row) throw new rules.GuildRefusal(`${row.name} is already in ${row.guild}`);
 }
 
 /** Forms every charter left from when guilds cost a fee, refunding its pledges. */
@@ -193,12 +195,13 @@ async function formCharters(tx: Tx, content: GameContent, now: number, touched: 
  * no Tinker on the account has been looked in on, and the account has not
  * signed in by the wall clock either, so a dev clock moved forward cannot
  * make every leader look absent. Officers come first, then members, each by
- * when they joined.
+ * when they joined. The leader's own other Tinkers are as absent as the
+ * leader, so they hold no place in the line.
  */
 async function claimOn(tx: Tx, guildId: number, tinkerId: number, now: number): Promise<{ leaderId: number; leader: string; at: number } | null> {
   const lead = await one(
     tx,
-    `SELECT m.tinker_id, t.name, a.last_seen_at, (SELECT max(o.resolved_to) FROM tinkers o WHERE o.account_id = m.account_id) AS seen
+    `SELECT m.tinker_id, m.account_id, t.name, a.last_seen_at, (SELECT max(o.resolved_to) FROM tinkers o WHERE o.account_id = m.account_id) AS seen
      FROM guild_members m JOIN tinkers t ON t.id = m.tinker_id JOIN accounts a ON a.id = m.account_id WHERE m.guild_id = $1 AND m.rank = 'leader'`,
     [guildId],
   );
@@ -210,9 +213,9 @@ async function claimOn(tx: Tx, guildId: number, tinkerId: number, now: number): 
   const heirs = (
     await tx.query(
       `SELECT m.tinker_id FROM guild_members m JOIN accounts a ON a.id = m.account_id
-       WHERE m.guild_id = $1 AND m.rank <> 'leader' AND a.ban IS DISTINCT FROM 'full'
+       WHERE m.guild_id = $1 AND m.account_id <> $2 AND a.ban IS DISTINCT FROM 'full'
        ORDER BY m.rank = 'officer' DESC, m.joined_at, m.tinker_id`,
-      [guildId],
+      [guildId, lead.account_id],
     )
   ).rows.map((row) => Number(row.tinker_id));
   const place = heirs.indexOf(tinkerId);
@@ -237,14 +240,13 @@ async function touchMembers(tx: Tx, guildId: number, touched: Set<number>) {
 
 async function join(tx: Tx, content: GameContent, guildId: number, tinkerId: number, now: number, touched: Set<number>) {
   const places = rules.guildPlaces(Number((await lockGuild(tx, guildId)).workshop_points));
-  if (await accountInGuild(tx, tinkerId)) throw new rules.GuildRefusal("this account is already in a guild");
+  await refuseIfInGuild(tx, tinkerId);
   if ((await memberCount(tx, guildId)) >= places) throw new rules.GuildRefusal(`that guild is full, at ${places} members`);
   await tx.query(
     "INSERT INTO guild_members (guild_id, tinker_id, account_id, rank, joined_at) SELECT $1, id, account_id, 'member', $3 FROM tinkers WHERE id = $2",
     [guildId, tinkerId, new Date(now)],
   );
-  const account = await one(tx, "SELECT account_id FROM tinkers WHERE id = $1", [tinkerId]);
-  await joinWeek(tx, content, guildId, Number(account!.account_id), now);
+  await joinWeek(tx, content, guildId, tinkerId, now);
   await tx.query("DELETE FROM guild_requests WHERE tinker_id = $1", [tinkerId]);
   await logFor(tx, content, tinkerId, [{ type: "guild_joined", at: now, payload: { guild: guildId, crowns: 0, items: {} } }]);
   await touchMembers(tx, guildId, touched);
@@ -349,7 +351,7 @@ async function guildOp(
   } catch (error) {
     if (error instanceof rules.GuildRefusal || error instanceof rules.TrialRefusal) throw new BadRequest(error.message);
     if (error instanceof Shortfall) throw new BadRequest(error.message);
-    if ((error as { code?: string }).code === "23505") throw new BadRequest("that name is taken, or this account is already in a guild");
+    if ((error as { code?: string }).code === "23505") throw new BadRequest("that name is taken, or you are already in a guild");
     throw error;
   }
 }
@@ -391,7 +393,7 @@ export function buyTrialKeepsake(db: Db, content: GameContent, tinkerId: number,
 
 export function foundGuild(db: Db, content: GameContent, tinkerId: number, name: string, now: number) {
   return guildOp(db, content, tinkerId, now, async (tx) => {
-    if (await accountInGuild(tx, tinkerId)) throw new rules.GuildRefusal("this account is already in a guild");
+    await refuseIfInGuild(tx, tinkerId);
     const refusal = rules.guildNameRefusal(name);
     if (refusal) throw new rules.GuildRefusal(refusal);
     const guild = (
@@ -415,7 +417,7 @@ export function applyToGuild(db: Db, content: GameContent, tinkerId: number, gui
     const guild = await lockGuild(tx, guildId);
     const invited = await one(tx, "SELECT 1 FROM guild_requests WHERE guild_id = $1 AND tinker_id = $2 AND kind = 'invite'", [guildId, tinkerId]);
     if (invited) return join(tx, content, guildId, tinkerId, now, touched);
-    if (await accountInGuild(tx, tinkerId)) throw new rules.GuildRefusal("this account is already in a guild");
+    await refuseIfInGuild(tx, tinkerId);
     // An invitation, above, passes over all of this.
     const asks = recruitingOf(guild);
     if (!asks.open) throw new rules.GuildRefusal(`${guild.name} is not taking applications`);
@@ -433,31 +435,11 @@ export function applyToGuild(db: Db, content: GameContent, tinkerId: number, gui
   });
 }
 
-/**
- * Why a Tinker cannot be invited, or null. One guild per account: a Tinker
- * whose profile shows no guild may still be refused for another Tinker on
- * the account. Which Tinker, and which guild, is not given away.
- */
-async function inviteRefusal(tx: Tx, tinkerId: number, otherId: number): Promise<string | null> {
-  const row = (await one(
-    tx,
-    `SELECT t.name, t.account_id = mine.account_id AS own, g.name AS guild
-     FROM tinkers t JOIN tinkers mine ON mine.id = $2
-     LEFT JOIN guild_members m ON m.tinker_id = t.id LEFT JOIN guilds g ON g.id = m.guild_id WHERE t.id = $1`,
-    [otherId, tinkerId],
-  ))!;
-  if (row.guild) return `${row.name} is already in ${row.guild}`;
-  if (row.own) return `${row.name} is on your own account, and an account has one Tinker in a guild`;
-  if (await accountInGuild(tx, otherId)) return `${row.name}'s player already has another Tinker in a guild, and an account has one`;
-  return null;
-}
-
 export function inviteToGuild(db: Db, content: GameContent, tinkerId: number, otherId: number, now: number) {
   return guildOp(db, content, tinkerId, now, async (tx, touched) => {
     const mine = await actorIn(tx, tinkerId, "invite");
     if (!(await one(tx, "SELECT 1 FROM tinkers WHERE id = $1", [otherId]))) throw new NotFound(`no Tinker ${otherId}`);
-    const refusal = await inviteRefusal(tx, tinkerId, otherId);
-    if (refusal) throw new rules.GuildRefusal(refusal);
+    await refuseIfInGuild(tx, otherId);
     touched.add(otherId);
     const applied = await one(tx, "SELECT 1 FROM guild_requests WHERE guild_id = $1 AND tinker_id = $2 AND kind = 'application'", [mine.guildId, otherId]);
     if (applied) return join(tx, content, mine.guildId, otherId, now, touched);

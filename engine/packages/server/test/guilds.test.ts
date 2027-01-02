@@ -55,7 +55,7 @@ describe("founding a guild", () => {
     expect((await call("POST", `/tinkers/${other}/guild`, { name: "iron owls" })).body.error).toMatch(/taken/);
   });
 
-  it("lets Tinkers in by application or invitation, one guild per account", async () => {
+  it("lets Tinkers in by application or invitation, one guild per Tinker", async () => {
     bram = await tinker("g-bram@example.com", "Bram", 50_000);
     // A new guild lets anyone in at once; this one's leader would rather be asked.
     const founded = (await call("GET", `/tinkers/${ada}/guild`)).body.guild.recruiting;
@@ -75,9 +75,10 @@ describe("founding a guild", () => {
     const joined = await call("POST", `/tinkers/${cog}/guilds/${guildId}/accept`);
     expect(joined.body.guild.rank).toBe("member");
 
-    // A second Tinker on Cog's account cannot join another guild.
+    // Cog cannot be in two, but another Tinker on Cog's account goes its own way.
+    expect((await call("POST", `/tinkers/${cog}/guild`, { name: "Second Guild" })).body.error).toBe("Cog is already in Iron Owls");
     const alt = (await call("POST", "/tinkers", { login: "g-cog@example.com", name: "Cog Two" })).body.tinker.id;
-    expect((await call("POST", `/tinkers/${alt}/guild`, { name: "Second Guild" })).body.error).toMatch(/already in a guild/);
+    expect((await call("POST", `/tinkers/${alt}/guild`, { name: "Second Guild" })).body.guild).toMatchObject({ name: "Second Guild", rank: "leader" });
   });
 
   it("keeps the leader from walking out, and hands leadership on", async () => {
@@ -174,7 +175,7 @@ describe("founding a guild", () => {
 });
 
 describe("an invitation refused", () => {
-  it("says whether the Tinker, their player's other Tinker, or the inviter's own account is the reason", async () => {
+  it("goes by the Tinker, whatever their player's others are in", async () => {
     const lead = await tinker("g-why@example.com", "Why");
     const mine = await tinker("g-why@example.com", "Why Two");
     const main = await tinker("g-alt@example.com", "Main");
@@ -183,9 +184,10 @@ describe("an invitation refused", () => {
     await call("POST", `/tinkers/${main}/guild`, { name: "Elsewhere" });
     const invite = async (id: number) => (await call("POST", `/tinkers/${lead}/guild/invite/${id}`)).body.error;
     expect(await invite(main)).toBe("Main is already in Elsewhere");
-    expect(await invite(alt)).toMatch(/^Alt's player already has another Tinker in a guild/);
-    expect(await invite(alt)).not.toMatch(/Main|Elsewhere/);
-    expect(await invite(mine)).toMatch(/on your own account/);
+    expect(await invite(alt)).toBeUndefined();
+    expect(await invite(mine)).toBeUndefined();
+    const { id } = (await call("GET", `/tinkers/${lead}/guild`)).body.guild;
+    expect((await call("POST", `/tinkers/${mine}/guilds/${id}/accept`)).body.guild.members).toHaveLength(2);
     expect((await call("GET", `/tinkers/${lead}/inspect/${alt}`)).body.guild).toBeNull();
     expect((await call("GET", `/tinkers/${lead}/inspect/${main}`)).body.guild).toMatchObject({ name: "Elsewhere" });
   });
@@ -228,6 +230,12 @@ describe("a leader long away", () => {
       await call("POST", `/tinkers/${other}/guilds/${id}/accept`);
     }
     await call("PUT", `/tinkers/${lead}/guild/members/${officer}/rank`, { rank: "officer" });
+    // The leader's own second Tinker, an officer and as absent as the leader, holds no place in the line.
+    const alt = await tinker("g-away@example.com", "Away Too");
+    await call("POST", `/tinkers/${alt}/guilds/${id}/apply`);
+    await call("PUT", `/tinkers/${lead}/guild/members/${alt}/rank`, { rank: "officer" });
+    await db.query("UPDATE guild_members SET joined_at = $2 WHERE tinker_id = $1", [alt, new Date(0)]);
+    await db.query("UPDATE tinkers SET resolved_to = $2 WHERE id = $1", [alt, new Date(clock - 40 * DAY)]);
     const away = (days: number) => db.query("UPDATE tinkers SET resolved_to = $2 WHERE id = $1", [lead, new Date(clock - days * DAY)]);
     const claim = (as: number) => call("POST", `/tinkers/${as}/guild/claim`);
     await away(29);
@@ -241,7 +249,7 @@ describe("a leader long away", () => {
     await db.query("UPDATE accounts SET last_seen_at = $2 WHERE id = $1", [account, new Date()]);
     expect((await claim(officer)).status).toBe(400);
     await db.query("UPDATE accounts SET last_seen_at = NULL WHERE id = $1", [account]);
-    const alt = await tinker("g-away@example.com", "Away Too");
+    await db.query("UPDATE tinkers SET resolved_to = $2 WHERE id = $1", [alt, new Date(clock)]);
     expect((await claim(officer)).status).toBe(400);
     await db.query("UPDATE tinkers SET resolved_to = $2 WHERE id = $1", [alt, new Date(clock - 40 * DAY)]);
     const claimed = await claim(officer);

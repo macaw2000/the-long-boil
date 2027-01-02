@@ -31,7 +31,7 @@ A panel at the top of the Guild tab: five contracts, each an icon, a bar with th
 | Each member with at least 2 counted hours that week | 1 Guild Token for each tier the guild reached, at most 15 a week |
 | The guild | 1 Workshop point for each tier, at most 15 a week |
 
-- Tokens are paid when the week closes, to those still in the guild. An account is paid by one guild a week.
+- Tokens are paid when the week closes, to those still in the guild. A Tinker is paid by one guild a week (an account, until 1 January 2027).
 - Tokens are bound to the Tinker and never trade. No Crowns are paid, so no faucet opens.
 - **Tokens buy looks:** guild-only outfits and backdrops, beside those Cogs and Favour open. They are recolours and existing paintings, so no new art is needed. The first three: The Guild Hall (backdrop, 10), Guild Plum (20) and Foreman's Gold (35). A look bought is kept on leaving the guild.
 - **Workshop points raise the Workshop,** and each level adds 2 member places, from 30 to at most 50. Level n costs 10n points: 10, 20, 30, and so on to 100 for the tenth, 550 in all. No level makes work or fighting faster.

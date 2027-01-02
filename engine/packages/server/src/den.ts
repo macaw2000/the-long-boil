@@ -365,12 +365,14 @@ export function enterDen(db: Db, content: GameContent, tinkerId: number, now: nu
     for (const member of members) await tx.query("INSERT INTO den_run_tinkers (tinker_id, run_id) VALUES ($1, $2)", [member.id, runId]);
     // Being borrowed pays once a day, collected with the guild's other tokens. The day stands where the others keep a week.
     const day = new Date(Math.floor(now / DAY_MS) * DAY_MS);
+    const leader = members.find((member) => member.id === tinkerId)!;
     for (const member of members) {
-      if (member.kind !== "lent") continue;
+      // Taking along another Tinker of your own is allowed, and is not being borrowed.
+      if (member.kind !== "lent" || member.accountId === leader.accountId) continue;
       await tx.query(
-        `INSERT INTO guild_token_payments (account_id, week, guild_id, tinker_id, tokens, source)
-         SELECT $1, $2, guild_id, $3, $4, 'lent' FROM guild_members WHERE tinker_id = $3 ON CONFLICT DO NOTHING`,
-        [member.accountId, day, member.id, terms.lendingTokens],
+        `INSERT INTO guild_token_payments (week, guild_id, tinker_id, tokens, source)
+         SELECT $1, guild_id, $2, $3, 'lent' FROM guild_members WHERE tinker_id = $2 ON CONFLICT DO NOTHING`,
+        [day, member.id, terms.lendingTokens],
       );
       touched.add(member.id);
     }

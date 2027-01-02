@@ -143,6 +143,21 @@ describe("Guild Trials", () => {
     expect((await sign(mover, null, false)).body.guild.trials.trials[2].signed).toEqual([]);
   });
 
+  it("sign up and pay each of a player's Tinkers as itself", async () => {
+    clock = MONDAY + 21 * 7 * DAY + 8 * HOUR;
+    const [main, alt] = [await tinker("Main", 20), await tinker("Alt", 20)];
+    await db.query("UPDATE tinkers SET account_id = (SELECT account_id FROM tinkers WHERE id = $2) WHERE id = $1", [alt, main]);
+    await join(alt, await found(main, "One Player"));
+    const skill = (await guildOf(main)).trials.trials[0].key;
+    await sign(main, skill, true);
+    const both = (await sign(alt, skill, true)).body.guild.trials.trials[2].signed;
+    expect(both.map((who: { id: number }) => who.id)).toEqual([main, alt]);
+    clock = friday(21);
+    await guildOf(main);
+    expect(await payments(alt)).toEqual(await payments(main));
+    expect(await payments(main)).toHaveLength(1);
+  });
+
   it("pay beside the Contracts of the same week", async () => {
     clock = MONDAY + 6 * 7 * DAY + HOUR;
     const lead = await tinker("Both", 20);
@@ -174,7 +189,7 @@ describe("Guild Trials", () => {
     expect((await call("POST", `/tinkers/${lead}/guild/buildings/nonsense`)).status).toBe(400);
 
     // Three tokens waiting to be collected are as good as three in hand.
-    await db.query("INSERT INTO guild_token_payments (account_id, week, guild_id, tinker_id, tokens, source) SELECT account_id, $2, $3, id, 3, 'trials' FROM tinkers WHERE id = $1", [member, new Date(MONDAY), id]);
+    await db.query("INSERT INTO guild_token_payments (week, guild_id, tinker_id, tokens, source) SELECT $2, $3, id, 3, 'trials' FROM tinkers WHERE id = $1", [member, new Date(MONDAY), id]);
     const bought = await Promise.all([1, 2].map(() => call("POST", `/tinkers/${member}/guild/keepsakes/dented_flask`)));
     expect(bought.map((each) => each.status).sort()).toEqual([200, 400]);
     expect((await guildOf(member)).contracts.tokens).toBe(0);

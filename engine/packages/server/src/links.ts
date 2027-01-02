@@ -136,10 +136,6 @@ export async function link(
           `these accounts hold ${keptTinkers.length + moving.length} Tinkers between them, and one account holds at most ${TINKER_CAP}. Nothing was changed, and both accounts work as before`,
         );
       }
-      // One guild membership per account. Which to leave is the player's choice, not the link's.
-      const guilds = Number((await tx.query("SELECT count(*) AS n FROM guild_members WHERE account_id = ANY($1)", [[keptId, enteringId]])).rows[0].n);
-      if (guilds > 1) throw new LinkRefused("both accounts have a Tinker in a guild, and an account may have one. Leave one guild, then link. Nothing was changed");
-
       const otherTrader = closing.trading_tinker_id === null ? null : Number(closing.trading_tinker_id);
       if (trader !== null && otherTrader !== null) {
         const both = [...keptTinkers, ...moving].filter((tinker) => tinker.id === trader || tinker.id === otherTrader);
@@ -172,22 +168,6 @@ export async function link(
 
       await tx.query("UPDATE tinkers SET account_id = $1 WHERE account_id = $2", [keptId, enteringId]);
       await tx.query("UPDATE guild_members SET account_id = $1 WHERE account_id = $2", [keptId, enteringId]);
-      // A week's contract share, token payments and trial sign-up are one per account: where the kept account already has its own, the other's stays behind as history.
-      await tx.query(
-        `UPDATE guild_week_members m SET account_id = $1 WHERE account_id = $2
-           AND NOT EXISTS (SELECT 1 FROM guild_week_members k WHERE k.guild_id = m.guild_id AND k.week = m.week AND k.account_id = $1)`,
-        [keptId, enteringId],
-      );
-      await tx.query(
-        `UPDATE guild_token_payments p SET account_id = $1 WHERE account_id = $2
-           AND NOT EXISTS (SELECT 1 FROM guild_token_payments k WHERE k.week = p.week AND k.source = p.source AND k.account_id = $1)`,
-        [keptId, enteringId],
-      );
-      await tx.query(
-        `UPDATE guild_trial_signups s SET account_id = $1 WHERE account_id = $2
-           AND NOT EXISTS (SELECT 1 FROM guild_trial_signups k WHERE k.week = s.week AND k.account_id = $1)`,
-        [keptId, enteringId],
-      );
       // The Collectors' weekly cap is per account: what both sold this week counts against the one.
       await tx.query(
         `INSERT INTO collector_sales (account_id, item, week_start, qty) SELECT $1, item, week_start, qty FROM collector_sales WHERE account_id = $2

@@ -273,7 +273,7 @@ export function Den({
         <View style={line}>
           <View style={{ flex: 1, minWidth: 200, gap: 2 }}>
             <Text style={ui.text}>Lend my Tinker</Text>
-            <Text style={[ui.muted, { fontSize: 12 }]}>{`Guildmates may take you along while you do something else. It costs you nothing and needs no key, and the first time each day pays ${view.lendingTokens === 1 ? "a Guild Token" : `${view.lendingTokens} Guild Tokens`}.`}</Text>
+            <Text style={[ui.muted, { fontSize: 12 }]}>{`Guildmates may take you along while you do something else. It costs you nothing and needs no key, and the first time each day pays ${view.lendingTokens === 1 ? "a Guild Token" : `${view.lendingTokens} Guild Tokens`}. Your own other Tinkers can take you too, but that pays nothing.`}</Text>
           </View>
           <Pressable
             onPress={() => act(api.lendForDen(tinkerId, !view.lends))}
